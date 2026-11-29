@@ -537,7 +537,7 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
                 id="profile-budget"
                 className="form-input"
                 type="number"
-                min={0.01}
+                // No min: the browser's "≥ 0,01" bubble would hide the app's own message in handleLifestyleSave.
                 step="any"
                 value={maxBudget}
                 onChange={(e) => setMaxBudget(e.target.value)}
