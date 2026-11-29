@@ -563,22 +563,47 @@
 .activity-day + .activity-day { margin-top: 20px; }
 .activity-day__title { margin: 0 0 8px; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 650; letter-spacing: .01em; }
 
-/* Tin tìm phòng: the two filters share one row; on wide screens requests sit two per row. */
-.wanted-filters { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
-.wanted-filters > * { flex: 1 1 220px; min-width: 0; }
-@media (min-width: 900px) {
-  .wanted-filters > * { flex: 0 1 280px; }
-  .notification-list.wanted-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-  .notification-list.wanted-list > .notification-item { margin: 0; height: 100%; box-sizing: border-box; }
+/* Tin tìm phòng. Columns come from the list's own width (it also lives in the narrow
+   map panel), and each card reads its own width, so nothing jumps at viewport breakpoints. */
+.wanted-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 540px; }
+.wanted-filters > * { min-width: 0; margin: 0; }
+.wanted-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; margin: 12px 0 0; }
+html:root body #root .wanted-card {
+  container-type: inline-size;
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-elevated); box-shadow: none;
+}
+.wanted-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
+html:root body #root .wanted-card .wanted-card__title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--fs-md); line-height: 1.4; -webkit-line-clamp: 2; }
+.wanted-card__budget {
+  flex: none; padding: 3px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--text-heading);
+  font-size: var(--fs-sm); font-weight: 700; line-height: 1.5; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wanted-card__facts, .wanted-card__tags { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.wanted-card__facts li { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.4; }
+.wanted-card__facts li:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.wanted-card__facts li:first-child svg { vertical-align: -2px; margin-right: 5px; }
+.wanted-card__facts svg { flex: none; color: var(--text-tertiary, var(--text-secondary)); }
+html:root body #root .wanted-card .wanted-description {
+  margin: 0; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.wanted-card__tags { gap: 6px; }
+.wanted-card__tags li { padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-secondary); font-size: var(--fs-xs, .75rem); line-height: 1.5; white-space: nowrap; }
+.wanted-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); min-width: 0; }
+.wanted-card__who { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); }
+.wanted-card__avatar { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface); color: var(--text-heading); font-size: var(--fs-xs, .75rem); font-weight: 700; }
+.wanted-card__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root body #root .wanted-card__foot .btn { flex: none; min-height: 44px; margin: 0; }
+/* Very narrow cards (map panel on small phones): the budget drops under the title. */
+@container (max-width: 300px) {
+  .wanted-card__head { flex-direction: column; gap: 6px; }
 }
 
-html:root body #root .wanted-list > .notification-item { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; }
-html:root body #root .wanted-list > .notification-item > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-width: 0; }
-html:root body #root .wanted-list :is(h3, p, small) { max-width: 100%; margin: 0; }
-html:root body #root .wanted-list h3 { color: var(--text-heading); font-size: var(--fs-md); line-height: 1.5; }
-html:root body #root .wanted-list :is(h3, .wanted-description) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-html:root body #root .wanted-list :is(p, small) { color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.5; }
-html:root body #root .wanted-list .wanted-meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html:root body #root .wanted-list .notification-item__actions { margin-top: auto; width: auto; }
-html:root body #root .wanted-list .notification-item__actions:empty { display: none; }
-html:root body #root .wanted-list .notification-item__actions .btn { min-height: 44px; }
+.wanted-post-form__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.wanted-post-form__head h2 { margin: 0; font-size: var(--fs-lead, 1.125rem); color: var(--text-heading); }
+.wanted-post-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0 14px; align-items: end; }
+.wanted-post-form__row .form-input { height: 48px; min-height: 48px; box-sizing: border-box; }
+.wanted-post-form__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.wanted-post-form__chips .btn { min-height: 40px; }
+.wanted-post-form__actions { margin-top: 8px; }

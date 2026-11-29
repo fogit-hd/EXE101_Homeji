@@ -21,13 +21,12 @@ import { HomejiLoader } from "../components/HomejiLoader"
 import { usePersistentLoad } from "../components/HomejiLoader.logic"
 import { WantedSkeleton } from '../components/skeletons/PageSkeletons'
 import { PageNotice } from '../components/toast/PageNotice'
-import { LiquidTabList } from '../components/ui/LiquidTabList'
 import { useAuth } from '../contexts/AuthContext'
 import { getErrorMessage } from '../lib/errors'
 import {
   AMENITY_OPTIONS,
   amenityLabel,
-  formatMonthlyRent,
+  formatCompactRent,
   wantedPostStatusLabel,
 } from '../lib/labels'
 import { mapMessagesUrl } from '../lib/mapDeepLinks'
@@ -40,6 +39,8 @@ function moveInDayMonth(value?: string | null) {
   const parts = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }).formatToParts(date)
   return `${parts.find(part => part.type === 'day')?.value}/${parts.find(part => part.type === 'month')?.value}`
 }
+
+const ICON = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, 'aria-hidden': true } as const
 
 export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
@@ -179,7 +180,7 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
       <div className="wanted-filters">
         <input
           className="form-input"
-          placeholder="Khu vực…"
+          placeholder="Khu vực"
           value={area}
           onChange={(e) => setArea(e.target.value)}
           aria-label="Lọc khu vực"
@@ -187,7 +188,7 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
         <MoneyInput
           className="form-input"
 
-          placeholder="Ngân sách tối đa…"
+          placeholder="Ngân sách"
           value={maxBudgetFilter}
           onValueChange={value => setMaxBudgetFilter(value)}
           aria-label="Lọc ngân sách"
@@ -205,25 +206,6 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
   const body = (
     <>
       {chromePortals}
-      <LiquidTabList className="tabs" role="tablist" aria-label="Tin tìm phòng">
-        <button
-          type="button"
-          role="tab" aria-selected={tab === 'browse'} className={`tab ${tab === 'browse' ? 'active' : ''}`}
-          onClick={() => setTab('browse')}
-        >
-          Đang tìm
-        </button>
-        <button
-          type="button"
-          role="tab" aria-selected={tab === 'create'} className={`tab ${tab === 'create' ? 'active' : ''}`}
-          onClick={() => setTab('create')}
-          disabled={!isRenter}
-          title={!isRenter ? 'Chỉ người thuê mới đăng nhu cầu' : undefined}
-        >
-          Đăng nhu cầu
-        </button>
-      </LiquidTabList>
-
       {embedded && !liftChrome && tab === 'browse' ? (
         <div className="page-frame__actions">{actions}</div>
       ) : null}
@@ -246,31 +228,39 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
             <p>Đăng nhập bằng tài khoản người thuê để đăng nhu cầu tìm phòng.</p>
           </div>
         ) : (
-          <form className="card wanted-post-form" aria-busy={creating} onSubmit={(e) => void handleCreate(e)}>
+          <form className="card wanted-post-form" aria-busy={creating} aria-labelledby="wanted-form-title" onSubmit={(e) => void handleCreate(e)}>
+            <div className="wanted-post-form__head">
+              <h2 id="wanted-form-title">Đăng nhu cầu tìm phòng</h2>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={creating} onClick={() => setTab('browse')}>Hủy</button>
+            </div>
             <div className="form-group">
               <label className="form-label" htmlFor="wanted-title">Tiêu đề</label>
               <input
                 id="wanted-title"
                 className="form-input"
                 maxLength={200}
+                placeholder="VD: Tìm phòng gần ĐH Bách Khoa"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="wanted-description">Mô tả</label>
+              <label className="form-label" htmlFor="wanted-description">Mô tả ngắn</label>
               <textarea
                 id="wanted-description"
                 className="form-textarea"
                 maxLength={2000}
+                rows={3}
+                placeholder="Bạn cần gì nhất ở căn phòng?"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
               />
             </div>
+            <div className="wanted-post-form__row">
             <div className="form-group">
-              <label className="form-label" htmlFor="wanted-area">Khu vực mong muốn</label>
+              <label className="form-label" htmlFor="wanted-area">Khu vực</label>
               <input
                 id="wanted-area"
                 className="form-input"
@@ -281,7 +271,7 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
               />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="wanted-budget">Ngân sách tối đa (đ/tháng)</label>
+              <label className="form-label" htmlFor="wanted-budget">Tối đa (đ/tháng)</label>
               <MoneyInput
                 id="wanted-budget"
                 className="form-input"
@@ -307,7 +297,7 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
               />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="wanted-move-in">Ngày muốn chuyển vào</label>
+              <label className="form-label" htmlFor="wanted-move-in">Ngày vào ở</label>
               <input
                 id="wanted-move-in"
                 className="form-input"
@@ -317,9 +307,10 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
                 required
               />
             </div>
-            <div className="form-group">
-              <span className="form-label">Tiện ích mong muốn</span>
-              <div className="amenity-chip-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            </div>
+            <div className="form-group" role="group" aria-labelledby="wanted-amenities">
+              <span className="form-label" id="wanted-amenities">Cần có</span>
+              <div className="amenity-chip-row wanted-post-form__chips">
                 {AMENITY_OPTIONS.map((code) => {
                   const on = amenityCodes.includes(code)
                   return (
@@ -337,7 +328,6 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
               </div>
             </div>
             <div className="wanted-post-form__actions">
-              <button type="button" className="btn btn-secondary" disabled={creating} onClick={() => setTab('browse')}>Quay lại danh sách</button>
               <button type="submit" className="btn btn-primary" disabled={creating}>
                 {creating ? 'Đang đăng…' : 'Đăng tin'}
               </button>
@@ -346,37 +336,39 @@ export function WantedPostsPage({ embedded = false }: { embedded?: boolean }) {
         )
       ) : posts.length === 0 ? (
         <div className="page-frame-empty">
-          <p className="page-frame-empty__title">Chưa có tin tìm phòng</p>
-          <p>Thử đổi bộ lọc hoặc đăng nhu cầu mới nếu bạn là người thuê.</p>
+          <p className="page-frame-empty__title">Chưa có tin phù hợp</p>
+          <p>Thử bỏ bớt bộ lọc.</p>
         </div>
       ) : (
-        <div className="notification-list wanted-list">
+        <div className="wanted-list">
           {posts.map((p) => {
             const mine = Boolean(myId && p.requesterId === myId)
             const moveIn = moveInDayMonth(p.desiredMoveInDate)
             const memberDescription = memberWantedDescription(p.description)
             return (
-              <article key={p.id} className="card notification-item map-motion-fade-up">
-                <div>
-                  <span className="badge badge-gray">
-                    {wantedPostStatusLabel[p.status] ?? 'Tin'}
-                    {mine ? ' · Của bạn' : ''}
-                  </span>
+              <article key={p.id} className="card wanted-card map-motion-fade-up">
+                <div className="wanted-card__head">
                   <h2 className="wanted-card__title">{p.title}</h2>
-                  {memberDescription ? <p className="wanted-description">{memberDescription}</p> : null}
-                  <p className="wanted-meta">
-                    {p.preferredArea} · tối đa {formatMonthlyRent(p.maxBudget)} · {p.occupantCount} người
-                  </p>
-                  {p.amenityCodes?.length ? (
-                    <p className="wanted-amenities">
-                      {p.amenityCodes.slice(0, 3).map(amenityLabel).join(' · ')}{p.amenityCodes.length > 3 ? ` +${p.amenityCodes.length - 3}` : ''}
-                    </p>
-                  ) : null}
-                  <small>
-                    {p.requesterDisplayName}{moveIn ? ` · từ ${moveIn}` : ''}
-                  </small>
+                  <span className="wanted-card__budget" title="Ngân sách tối đa mỗi tháng">≤ {formatCompactRent(p.maxBudget)}</span>
                 </div>
-                <div className="notification-item__actions">
+                <ul className="wanted-card__facts">
+                  <li><svg {...ICON}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>{p.preferredArea}</li>
+                  <li><svg {...ICON}><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>{p.occupantCount} người</li>
+                  {moveIn ? <li><svg {...ICON}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg>từ {moveIn}</li> : null}
+                </ul>
+                {memberDescription ? <p className="wanted-description">{memberDescription}</p> : null}
+                {p.amenityCodes?.length ? (
+                  <ul className="wanted-card__tags" aria-label="Cần có">
+                    {p.amenityCodes.slice(0, 3).map(code => <li key={code}>{amenityLabel(code)}</li>)}
+                    {p.amenityCodes.length > 3 ? <li>+{p.amenityCodes.length - 3}</li> : null}
+                  </ul>
+                ) : null}
+                <div className="wanted-card__foot">
+                  <span className="wanted-card__who">
+                    <span className="wanted-card__avatar" aria-hidden="true">{(p.requesterDisplayName || '?').trim().charAt(0).toUpperCase()}</span>
+                    <span className="wanted-card__name">{mine ? 'Tin của bạn' : p.requesterDisplayName}</span>
+                    {p.status !== WantedPostStatus.Active ? <span className="badge badge-gray">{wantedPostStatusLabel[p.status] ?? 'Tin'}</span> : null}
+                  </span>
                   {!mine && p.status === WantedPostStatus.Active ? (
                     <button
                       type="button"

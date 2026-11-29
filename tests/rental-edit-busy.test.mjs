@@ -20,9 +20,9 @@ const text = node => node == null || typeof node === 'boolean' ? ''
   : Array.isArray(node) ? node.map(text).join('')
     : typeof node === 'object' ? text(node.props?.children) : String(node)
 
-async function editSession() {
+async function editSession({ loadError } = {}) {
   const hooks = [], effects = [], calls = [], navigations = []
-  let cursor = 0, load, tree, apiOverrides = {}, geocode = async () => null
+  let cursor = 0, load, tree, reloads = 0, apiOverrides = {}, geocode = async () => null
   const post = {
     id: 'post-1', ownerRole: 2, type: 1, status: 1,
     title: 'Original title', description: 'Original description',
@@ -65,7 +65,7 @@ async function editSession() {
     '../api/types': { MediaType: { Image: 1 }, RentalPostType: { VacantRoom: 1, RoommateShare: 2, RoomTransfer: 3 }, RoomTransferKind: { LeaseAssignment: 1 }, UserRole: { Renter: 1 } },
     '../components/chrome': components(['DeferredMapBlock', 'PageFrame']),
     '../components/HomejiLoader': { HomejiLoader: 'HomejiLoader' },
-    '../components/HomejiLoader.logic': { usePersistentLoad: callback => { load = callback; return { showLoader: false, disrupted: false } } },
+    '../components/HomejiLoader.logic': { usePersistentLoad: callback => { load = callback; return { showLoader: false, disrupted: false, error: loadError, reload: async () => { reloads++ } } } },
     '../components/toast/PageNotice': components(['PageNotice']),
     '../components/ContentSkeleton': components(['ContentSkeleton']),
     '../components/skeletons/PageSkeletons': components(['PostFormSkeleton']),
@@ -113,15 +113,16 @@ async function editSession() {
     cursor = 0
     tree = exports.EditRentalPostPage()
     while (effects.length) effects.shift()()
+    if (loadError) return tree
     find(node => node.type === 'form').node.props.ref.current = { reportValidity: () => true }
     return tree
   }
   const button = name => find(node => node.type === 'button' && text(node).trim() === name)
   const field = id => find(node => node.props?.id === id)
   const component = name => find(node => node.type === name)
-  render(); await load(); render(); calls.length = 0
+  render(); if (!loadError) { await load(); render() } calls.length = 0
   return {
-    render, calls, navigations, post, button, field, component,
+    render, tree: () => tree, reloads: () => reloads, has: predicate => entries(tree).some(({ node }) => predicate(node)), calls, navigations, post, button, field, component,
     notices: () => entries(tree).filter(({ node }) => node.type === 'PageNotice').map(({ node }) => node.props.message),
     override: (name, callback) => { apiOverrides = { ...apiOverrides, [name]: callback } },
     geocode: callback => { geocode = callback },
@@ -381,4 +382,16 @@ test('place provider failure releases resolving so the user can enter an address
   session.render(); session.render()
   assert.equal(session.input().props.value, 'Manual address')
   assert.deepEqual(session.selections, [])
+})
+
+test('SYS-04: a post that cannot be loaded shows a clear message with retry and a way back, never an empty edit form', async () => {
+  const session = await editSession({ loadError: 'Nội dung này không còn hoặc bạn không có quyền xem.' })
+  assert.equal(session.has(node => node.type === 'form'), false, 'the empty edit form must not be offered')
+  assert.equal(session.has(node => node.type === 'button' && /Lưu/.test(text(node))), false, 'no save buttons for a missing post')
+  assert.match(text(session.tree()), /Không mở được tin đăng này\./)
+  assert.match(text(session.tree()), /không còn hoặc bạn không có quyền xem/)
+  session.button('Thử lại').node.props.onClick()
+  assert.equal(session.reloads(), 1)
+  session.button('Về Tin phòng của tôi').node.props.onClick()
+  assert.deepEqual(session.navigations, ['/?section=myPosts'])
 })

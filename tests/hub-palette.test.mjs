@@ -14,8 +14,15 @@ const contrast = (first, second) => {
 }
 
 test('hub accents remain readable on cards and colored actions in both themes', () => {
-  assert.match(css, /--hub-coral:\s*var\(--action-primary\)/)
-  assert.match(css, /--hub-leaf:\s*var\(--grab-green\)/)
+  // The light member home keeps its restored palette (commit b324138): fixed coral and leaf hexes.
+  // Whatever they are, they must stay readable on every light hub surface.
+  for (const name of ['--hub-coral', '--hub-leaf']) {
+    const hex = css.match(new RegExp(`${name}:\\s*(#[\\da-f]{6})`, 'i'))?.[1]
+    assert.ok(hex, `${name} is a fixed colour in the light hub`)
+    for (const background of ['--surface', '--surface-muted', '--surface-elevated']) {
+      assert.ok(contrast(hex, token(background, 'light')) >= 4.5, `${name} on ${background} (light)`)
+    }
+  }
   for (const theme of THEMES) {
     for (const background of ['--surface', '--surface-muted', '--surface-elevated']) {
       assert.ok(tokenContrast('--grab-green', background, theme) >= 4.5, `leaf on ${background} (${theme})`)

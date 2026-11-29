@@ -92,6 +92,15 @@ export const RATE_LIMIT_MESSAGE =
  * - Server / API / crash React / … → lỗi hệ thống
  * - Lỗi validate phía client (không phải API) → giữ nguyên / fallback
  */
+const SESSION_EXPIRED_MESSAGE = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+export const WRONG_CREDENTIALS_MESSAGE = 'Email hoặc mật khẩu không đúng. Vui lòng kiểm tra lại.'
+
+/** For the sign-in form: a 401 there means a wrong email or password, never an expired session. */
+export function getSignInErrorMessage(err: unknown, fallback: string): string {
+  const message = getErrorMessage(err, fallback)
+  return err instanceof ApiRequestError && err.status === 401 && message === SESSION_EXPIRED_MESSAGE ? WRONG_CREDENTIALS_MESSAGE : message
+}
+
 export function getErrorMessage(err?: unknown, fallback?: string): string {
   if (isNetworkLike(err)) return NETWORK_ERROR_MESSAGE
   if (err instanceof ApiRequestError) {
@@ -132,7 +141,7 @@ export function getErrorMessage(err?: unknown, fallback?: string): string {
     if (err.body.detail && !isTechnicalMessage(err.body.detail)) {
       return localizeApiMessage(err.body.detail)
     }
-    if (err.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    if (err.status === 401) return SESSION_EXPIRED_MESSAGE
     if (err.status === 404) return fallback || 'Nội dung này không còn hoặc bạn không có quyền xem. Hãy quay lại danh sách và chọn lại.'
     if (err.status === 409) return fallback || 'Dữ liệu vừa thay đổi. Hãy tải lại và kiểm tra trước khi thử lại.'
     if (err.status === 400 || err.status === 422) return fallback || 'Thông tin chưa hợp lệ. Hãy kiểm tra các mục đã nhập rồi thử lại.'

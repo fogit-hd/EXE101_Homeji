@@ -95,7 +95,7 @@ export function FoodUtilityRail({
 
         <div className="food-rail__address">
           <img src={FOOD_ASSETS.icons.mapPin} alt="" width={17} height={17} />
-          <span className="food-rail__address-copy">
+          <span className="food-rail__address-copy" role="status">
             <strong>{locationLabel}</strong>
             <small>{locationSecondary}</small>
           </span>

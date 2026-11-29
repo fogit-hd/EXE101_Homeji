@@ -57,3 +57,10 @@ test('email confirmation and existing accounts give different recovery instructi
   assert.match(errors.getErrorMessage(new ApiRequestError(400, { detail: 'User already registered' })), /Email này đã có tài khoản/)
   assert.equal(errors.getErrorMessage(new ApiRequestError(401, {})), 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
 })
+
+test('a bare 401 on the sign-in form reads as a wrong email or password, not an expired session', () => {
+  const fallback = 'Chưa đăng nhập được.'
+  assert.equal(errors.getSignInErrorMessage(new ApiRequestError(401, {}), fallback), errors.WRONG_CREDENTIALS_MESSAGE)
+  assert.equal(errors.getSignInErrorMessage(new ApiRequestError(401, { detail: 'Invalid login credentials' }), fallback), 'Thông tin tài khoản hoặc mật khẩu không chính xác.')
+  assert.equal(errors.getSignInErrorMessage(new ApiRequestError(500, {}), fallback), errors.getErrorMessage(new ApiRequestError(500, {}), fallback))
+})
