@@ -132,6 +132,8 @@
 }
 .type-card.selected .type-card__state { color: var(--action-on-soft); }
 .type-card:disabled { cursor: wait; }
+/* A card the role cannot use: still shown so every role sees the same three options, but clearly not selectable. */
+.type-card.is-locked { cursor: not-allowed; border-style: dashed; background: var(--surface-muted); }
 
 .rental-edit-form .amenity-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .rental-edit-form .amenity-chip { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-elevated); color: var(--text-primary); text-align: left; font: inherit; font-size: var(--fs-md); cursor: pointer; }
