@@ -38,7 +38,8 @@ export function CreateRentalPostPage() {
     [profile?.role],
   )
   const selectedType = availableTypes.includes(type) ? type : availableTypes[0]
-  const visibleTypes = [...new Set([...availableTypes, RentalPostType.RoomTransfer])]
+  // Every role sees all three cards; a card the role cannot use stays visible, locked, with the reason.
+  const visibleTypes = [RentalPostType.VacantRoom, RentalPostType.RoommateShare, RentalPostType.RoomTransfer]
 
   const handleCreate = async () => {
     if (createLock.current) return
@@ -73,20 +74,20 @@ export function CreateRentalPostPage() {
           <button
             key={t}
             type="button"
-            className={`type-card card ${selectedType === t ? 'selected' : ''}`}
+            className={`type-card card ${selectedType === t ? 'selected' : ''}${availableTypes.includes(t) ? '' : ' is-locked'}`}
             data-glass-exclude=""
             aria-pressed={selectedType === t}
             disabled={loading || !availableTypes.includes(t)}
             onClick={() => setType(t)}
           >
-            <span className="type-card__state" aria-hidden="true">{selectedType === t ? '✓ Đã chọn' : 'Chọn loại tin'}</span>
+            <span className="type-card__state" aria-hidden="true">{!availableTypes.includes(t) ? (t === RentalPostType.RoomTransfer ? 'Chỉ dành cho người thuê' : 'Chỉ dành cho chủ nhà') : selectedType === t ? '✓ Đã chọn' : 'Chọn loại tin'}</span>
             <strong className="type-card__title">{rentalPostTypeLabel[t]}</strong>
             {t === RentalPostType.RoomTransfer ? (
               <p>{availableTypes.includes(t) ? 'Chuyển hợp đồng hoặc cho thuê lại có xác nhận của chủ nhà' : 'Dành cho tài khoản người thuê đang muốn nhượng lại phòng. Tài khoản chủ nhà dùng mục Phòng trống để đăng cho thuê.'}</p>
             ) : (
               <p>
                 {t === RentalPostType.VacantRoom
-                  ? 'Cho thuê phòng trống'
+                  ? availableTypes.includes(t) ? 'Cho thuê phòng trống' : 'Dành cho tài khoản chủ nhà đăng phòng cho thuê. Người thuê muốn để lại phòng đang ở dùng mục Nhượng phòng.'
                   : profile?.role === UserRole.Renter ? 'Bạn tự đăng tìm người ở cùng: giới thiệu bản thân, chỗ đang ở và số người cần ghép' : 'Tìm bạn ở ghép cùng phòng'}
               </p>
             )}
