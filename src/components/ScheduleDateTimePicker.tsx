@@ -49,9 +49,9 @@ export function ScheduleDateTimePicker({
   const autoId = useId()
   const id = idProp ?? autoId
   const rootRef = useRef<HTMLDivElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const { present, ...presence } = useMotionPresence(open)
+  // The presence hook must own the panel ref: it animates the exit and then unmounts the panel.
+  const { present, ref: panelRef, ...presence } = useMotionPresence(open)
 
   // A calendar inside a modal footer must escape clipping and stay within the viewport.
   useLayoutEffect(() => {
@@ -89,7 +89,7 @@ export function ScheduleDateTimePicker({
       window.visualViewport?.removeEventListener('resize', position)
       window.visualViewport?.removeEventListener('scroll', position)
     }
-  }, [viewportBound, present])
+  }, [viewportBound, present, panelRef])
 
   const selected = parseLocalInputValue(value)
   const [viewMonth, setViewMonth] = useState(() => selected ?? new Date())
