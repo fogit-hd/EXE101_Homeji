@@ -29,13 +29,15 @@ function formatSourceDate(value: string | null | undefined): string | null {
     : null
 }
 
-export function RentalSourceResults({ savedIds, saveBusy, onToggleSave, onSelectSource, query, onCount, onFocus, onResetFilters, nativeCards = [], nativeIds = [], nativeFacts = [], sort = 'default', selectedId, onHover, onLeave }: {
+export function RentalSourceResults({ savedIds, saveBusy, onToggleSave, onSelectSource, query, onCount, onFocus, onResetFilters, nativeCards = [], nativeIds = [], nativeFacts = [], nativeError = false, sort = 'default', selectedId, onHover, onLeave }: {
   /** Price and area of each native card, in nativeCards order, so a sort can merge both inventories. */
   savedIds?: Set<string>
   saveBusy?: boolean
   onToggleSave?: (id: string) => void
   onSelectSource?: (pin: SourceCatalogPin) => void
   nativeFacts?: SortFacts[]
+  /** Homeji's own posts failed to load: an empty list then means "unknown", not "no match". */
+  nativeError?: boolean
   sort?: ListingSort
   selectedId?: string | null
   onHover?: (id: string) => void
@@ -131,7 +133,7 @@ export function RentalSourceResults({ savedIds, saveBusy, onToggleSave, onSelect
     ) : null}
     {unsupported ? <p className="source-results__note">Một số tin chưa đủ dữ liệu để đối chiếu bộ lọc tiện ích, số người hoặc danh sách AI đang chọn. Bỏ các điều kiện này để xem thêm.</p> : null}
     {error ? <p role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button></p> : null}
-    {loaded && !error && combined.length === 0 ? (
+    {loaded && !error && !nativeError && combined.length === 0 ? (
       <div className="map-listings__smart-empty" role="status">
         <div className="map-listings__empty-icon" aria-hidden="true">
           <HouseIcon size={26} />

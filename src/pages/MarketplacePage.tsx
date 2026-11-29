@@ -1449,8 +1449,11 @@ export function MarketplacePage({
       ? 'Khu đô thị ĐHQG TP.HCM'
       : 'Vị trí hiện tại của bạn'
     : 'Chưa có vị trí của bạn'
+  // A refused or failed lookup falls back to the ĐHQG area; say so instead of passing it off as theirs.
   const locationSecondary = userLocation
-    ? 'Đang xếp bếp theo khoảng cách gần nhất'
+    ? locationNotice
+      ? 'Chưa lấy được vị trí của bạn nên đang tạm tính khoảng cách từ đây. Bật quyền vị trí rồi bấm lại.'
+      : 'Đang xếp bếp theo khoảng cách gần nhất'
     : locating
       ? 'Đang lấy vị trí…'
       : 'Bật định vị để xếp gần nhất'

@@ -107,8 +107,10 @@ export function VoiceMessageRecorder({ conversationId, disabled, onSent, onError
         if (current === version.current) clear()
       } else {
         const message = await sendConversationVoice(conversationId!, recording)
+        // The thread changed (or closed) while uploading: the server has the message, but this view must not append it.
+        if (current !== version.current) return
         onSent?.(message)
-        if (current === version.current) clear()
+        clear()
       }
     } catch (e) { if (current === version.current) { setPhase('preview'); onError(getErrorMessage(e, 'Chưa gửi được bản ghi. Bạn có thể thử lại.')) } }
     finally { uploading.current = false }

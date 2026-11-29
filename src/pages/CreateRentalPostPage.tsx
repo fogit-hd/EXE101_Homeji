@@ -62,8 +62,9 @@ export function CreateRentalPostPage() {
       className="rental-post-page"
     >
       <p className="page-subtitle" style={{ marginTop: 0 }}>
-        Bước 1/3 · Chọn loại tin. Tiếp theo điền thông tin, thêm ảnh và gửi duyệt.
+        Chọn loại tin. Bước sau bạn điền thông tin và thêm ảnh trên cùng một màn hình.
       </p>
+      <nav className="post-steps" aria-label="Quy trình đăng tin"><strong>1. Chọn loại tin</strong><span>2. Thông tin & ảnh</span><span>3. Gửi duyệt</span></nav>
 
       <PageNotice message={error} tone="error" />
 
@@ -93,9 +94,12 @@ export function CreateRentalPostPage() {
         ))}
       </div>
 
-      <button type="button" className="btn btn-primary" disabled={loading} onClick={() => void handleCreate()}>
-        {loading ? 'Đang tạo…' : 'Tiếp tục'}
-      </button>
+      <div className="rental-form-actions post-create__actions">
+        <span className="form-hint">Đã chọn: <strong>{rentalPostTypeLabel[selectedType]}</strong></span>
+        <button type="button" className="btn btn-primary" disabled={loading} onClick={() => void handleCreate()}>
+          {loading ? 'Đang tạo…' : 'Tiếp tục'}
+        </button>
+      </div>
     </PageFrame>
   )
 }

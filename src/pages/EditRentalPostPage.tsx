@@ -130,7 +130,7 @@ export function EditRentalPostPage() {
     return () => clearTimeout(timer)
   }, [postId, post, title, description, price, deposit, area, address, latitude, longitude, maxOccupants, availableSlots, amenities, passFee, transferReason, ownerConsentContact])
 
-  const { showLoader, onIntroComplete, error: loadError, disrupted } = usePersistentLoad(
+  const { showLoader, onIntroComplete, error: loadError, disrupted, reload } = usePersistentLoad(
     loadFn,
     [postId],
     { enabled: !!postId },
@@ -357,6 +357,18 @@ export function EditRentalPostPage() {
     priceBasis: rentalPriceBasis({ type, ownerRole: post?.ownerRole ?? profile?.role }),
     amenities: amenities.map(amenityLabel), imageCount: post?.media.length ?? 0,
   }
+  const photoCount = post?.media.length ?? 0
+  // What still blocks "Lưu & gửi duyệt"; each open item links to its field.
+  const checklist = [
+    { label: 'Tiêu đề', href: '#rental-title', done: title.trim().length > 0 },
+    { label: 'Mô tả', href: '#rental-description', done: description.trim().length > 0 },
+    { label: 'Giá thuê', href: '#rental-price', done: Number(price) > 0 },
+    { label: 'Tiền cọc', href: '#rental-deposit', done: deposit.trim().length > 0 },
+    { label: 'Diện tích', href: '#rental-area', done: Number(area) > 0 },
+    { label: 'Địa chỉ và vị trí', href: '#rental-address', done: address.trim().length > 0 && Number.isFinite(latNum) && Number.isFinite(lngNum) },
+    { label: `Ít nhất 3 ảnh (đang có ${photoCount})`, href: '#post-editor-photos', done: photoCount >= 3 },
+  ]
+  const missing = checklist.filter(item => !item.done)
 
   if (showLoader) {
     return disrupted ? (
@@ -372,20 +384,26 @@ export function EditRentalPostPage() {
     )
   }
 
+  // Nothing to edit (missing post, no access, or the load failed): no empty form that could be "saved".
+  if (!post && loadError && !disrupted) {
+    return (
+      <PageFrame title="Chỉnh sửa tin đăng" className="rental-post-page">
+        <div className="empty-state card post-editor__missing" role="alert">
+          <p><strong>Không mở được tin đăng này.</strong></p>
+          <p>{loadError}</p>
+          <div className="post-editor__missing-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => { void reload() }}>Thử lại</button>
+            <button type="button" className="btn btn-primary" onClick={() => navigate(mapSectionUrl('myPosts'))}>Về Tin phòng của tôi</button>
+          </div>
+        </div>
+      </PageFrame>
+    )
+  }
+
   return (
     <PageFrame
       title="Chỉnh sửa tin đăng"
       className="rental-post-page"
-      actions={
-        <>
-          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void handleSubmit()}>
-            Gửi duyệt
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => void handleArchive()}>
-            Lưu trữ
-          </button>
-        </>
-      }
     >
       <p className="page-subtitle" style={{ marginTop: 0 }}>{rentalPostTypeLabel[type]}</p>
 
@@ -394,7 +412,9 @@ export function EditRentalPostPage() {
 
       <nav className="post-steps" aria-label="Quy trình đăng tin"><span>1. Chọn loại tin</span><strong>2. Thông tin & ảnh</strong><span>3. Gửi duyệt</span></nav>
       <fieldset disabled={busy} aria-label="Thông tin và ảnh tin đăng" style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-      <form ref={formRef} className="card rental-edit-form" data-glass-exclude onSubmit={handleSave}>
+      {/* Two columns: the form on the left, a sticky column with photos, what is missing and the actions. */}
+      <div className="post-editor">
+      <form ref={formRef} id="rental-edit-form" className="card rental-edit-form post-editor__main" data-glass-exclude onSubmit={handleSave}>
         {type === RentalPostType.RoomTransfer ? (
           <section className="room-transfer-form" aria-labelledby="room-transfer-title">
             <div className="room-transfer-form__notice">
@@ -446,9 +466,8 @@ export function EditRentalPostPage() {
           </section>
         ) : null}
         {isRenterShare ? <section aria-label="Thông tin tìm người ghép">
-          <h2>Tin tìm người ở cùng</h2>
-          <p>Giới thiệu bạn học hoặc làm ở đâu, lối sống và người bạn muốn ở cùng. Bạn đăng bằng hồ sơ người thuê; không cần đứng tên sở hữu nhà.</p>
-          <p className="form-hint">Chi phí bên dưới là phần dự kiến mỗi người trả hàng tháng. Nêu rõ điện, nước và khoản phát sinh trong mô tả. Tin chỉ công khai sau khi được duyệt.</p>
+          <h2 className="post-editor__h">Tin tìm người ở cùng</h2>
+          <p className="form-hint">Giới thiệu bạn học hoặc làm ở đâu, lối sống và người bạn muốn ở cùng. Chi phí bên dưới là phần dự kiến mỗi người trả hàng tháng; nêu rõ điện, nước trong phần giới thiệu. Tin chỉ công khai sau khi được duyệt.</p>
           <div className="form-row">
             <div className="form-group"><label className="form-label" htmlFor="share-capacity">Tổng số người có thể ở</label>
               <MoneyInput id="share-capacity" className="form-input"  min="1" step="1" required value={maxOccupants} onValueChange={value => setMaxOccupants(value)} /></div>
@@ -456,6 +475,7 @@ export function EditRentalPostPage() {
               <MoneyInput id="share-slots" className="form-input"  min="1" max={Number(maxOccupants) > 0 ? Number(maxOccupants) : undefined} step="1" required value={availableSlots} onValueChange={value => setAvailableSlots(value)} /></div>
           </div>
         </section> : null}
+        <h2 className="post-editor__h">Tiêu đề và mô tả</h2>
         <div className="form-group">
           <label className="form-label" htmlFor="rental-title">Tiêu đề</label>
           <input id="rental-title" className="form-input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
@@ -468,13 +488,14 @@ export function EditRentalPostPage() {
           {aiFeatureFlags.draftAssistant ? <RentalDraftAssistant field="description" facts={draftFacts}
             title={title} description={description} disabled={busy} onApply={setDescription} /> : null}
         </div>
+        <h2 className="post-editor__h">Giá và diện tích</h2>
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label" htmlFor="rental-price">{isRenterShare ? 'Chi phí dự kiến/người/tháng (VND)' : 'Giá thuê (VND / tháng)'}</label>
+            <label className="form-label" htmlFor="rental-price">{isRenterShare ? 'Mỗi người/tháng (đ)' : 'Giá thuê/tháng (đ)'}</label>
             <MoneyInput id="rental-price" className="form-input" value={price} onValueChange={setPrice} min={1} maxLength={19} required />
           </div>
           <div className="form-group">
-            <label className="form-label" htmlFor="rental-deposit">Tiền cọc (VND)</label>
+            <label className="form-label" htmlFor="rental-deposit">Tiền cọc (đ)</label>
             <MoneyInput id="rental-deposit" className="form-input" value={deposit} onValueChange={setDeposit} maxLength={19} required />
           </div>
           <div className="form-group">
@@ -482,6 +503,7 @@ export function EditRentalPostPage() {
             <input id="rental-area" className="form-input" type="number" inputMode="decimal" min="0.1" step="0.1" value={area} onChange={(e) => setArea(e.target.value)} required />
           </div>
         </div>
+        <h2 className="post-editor__h">Vị trí</h2>
         <div className="form-group">
           <label className="form-label" htmlFor="rental-address">Địa chỉ</label>
           <AddressAutocomplete
@@ -545,8 +567,8 @@ export function EditRentalPostPage() {
           </div>
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Tiện ích</label>
+        <div className="form-group" role="group" aria-labelledby="post-editor-amenities">
+          <h2 className="post-editor__h" id="post-editor-amenities">Tiện ích</h2>
           <div className="amenity-filters">
             {AMENITY_OPTIONS.map((a) => (
               <button
@@ -561,19 +583,18 @@ export function EditRentalPostPage() {
             ))}
           </div>
         </div>
-
-        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu nháp'}</button>
       </form>
 
-      <section className="card rental-media-card">
-        <h2>Hình ảnh</h2>
+      <div className="post-editor__side">
+      <section className="card rental-media-card" id="post-editor-photos">
+        <h2 className="post-editor__h">Hình ảnh <span className="post-editor__count">{photoCount}/10</span></h2>
         <div className="form-group">
-          <label className="form-label" htmlFor="rental-media">Chọn ảnh phòng</label>
           <p className="form-hint">Tối thiểu 3 ảnh thật, tối đa 10 ảnh. Chấp nhận JPEG, PNG hoặc WebP.</p>
           <div className="rental-media-upload">
+            <div className="post-editor__pick">
             <input
               id="rental-media"
-              className="form-input"
+              className="post-editor__file"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
@@ -586,10 +607,13 @@ export function EditRentalPostPage() {
                 void handleAddMedia(files)
               }}
             />
-            <div style={{ marginTop: 8 }}>
-              <label htmlFor="rental-media-camera" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <label htmlFor="rental-media" className={`btn btn-sm ${photoCount < 3 ? 'btn-primary' : 'btn-secondary'}`}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Chọn ảnh từ máy
+            </label>
+              <label htmlFor="rental-media-camera" className="btn btn-secondary btn-sm">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                Chụp ảnh trực tiếp từ camera
+                Chụp bằng camera
                 <input
                   id="rental-media-camera"
                   type="file"
@@ -614,17 +638,36 @@ export function EditRentalPostPage() {
               </button> : null}
           </div>
         </div>
-        {post?.media.map((m) => (
-          <div key={m.id} className="media-item">
-            <img loading="lazy" decoding="async" src={m.path} alt="" width={120} height={80} style={{ objectFit: 'cover', borderRadius: 8 }} />
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleDeleteMedia(m.id)}>Xóa</button>
-          </div>
-        ))}
+        {photoCount > 0 ? <ul className="post-editor__photos">
+          {post?.media.map((m, index) => (
+            <li key={m.id}>
+              <img loading="lazy" decoding="async" src={m.path} alt="" width={160} height={120} />
+              <button type="button" className="post-editor__photo-remove" aria-label={`Xóa ảnh ${index + 1}`} title={`Xóa ảnh ${index + 1}`} onClick={() => void handleDeleteMedia(m.id)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                <span className="post-editor__sr">Xóa</span>
+              </button>
+            </li>
+          ))}
+        </ul> : null}
       </section>
 
-      <div className="rental-form-actions">
+      <section className="card post-editor__checklist" aria-labelledby="post-editor-checklist">
+        <h2 className="post-editor__h" id="post-editor-checklist">
+          {missing.length ? `Còn thiếu ${missing.length} mục` : 'Đã đủ thông tin để gửi duyệt'}
+          <span className="post-editor__count">{checklist.length - missing.length}/{checklist.length}</span>
+        </h2>
+        <div className="post-editor__meter" aria-hidden="true"><span style={{ width: `${((checklist.length - missing.length) / checklist.length) * 100}%` }} /></div>
+        {missing.length ? <ul>
+          {missing.map(item => <li key={item.label}><a href={item.href}>{item.label}</a></li>)}
+        </ul> : null}
+      </section>
+
+      <div className="rental-form-actions post-editor__actions">
+        <button type="submit" form="rental-edit-form" className="btn btn-secondary" disabled={busy}>{saving ? 'Đang lưu…' : 'Lưu nháp'}</button>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void handleSubmit()}>{saving ? 'Đang xử lý…' : 'Lưu & gửi duyệt'}</button>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void handleArchive()}>Lưu trữ</button>
+      </div>
+      <button type="button" className="btn btn-ghost btn-sm post-editor__archive" disabled={busy} onClick={() => void handleArchive()}>Lưu trữ</button>
+      </div>
       </div>
       </fieldset>
     </PageFrame>

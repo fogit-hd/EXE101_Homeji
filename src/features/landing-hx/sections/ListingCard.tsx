@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { BorderBeam } from 'border-beam'
 import { BadgeCheck, DoorOpen, Heart, MapPin, Ruler, Sparkles, Users } from 'lucide-react'
 import type { Listing, ListingTag } from '../../../lib/mock/homeji'
@@ -18,7 +18,7 @@ const TAG: Record<ListingTag, { label: string; tone: BadgeTone; icon: ReactNode 
 const FALLBACK_CARD_IMAGE = '/landing/listings/balcony-640.webp'
 
 export function ListingCard({ listing, highlighted = false }: { listing: Listing; highlighted?: boolean }) {
-  const [saved, setSaved] = useState(false)
+  const navigate = useNavigate()
   const [loaded, setLoaded] = useState(false)
   const { image } = listing
   const srcSet = image.srcSmall !== image.src
@@ -66,13 +66,13 @@ export function ListingCard({ listing, highlighted = false }: { listing: Listing
           ))}
         </div>
         <IconButton
-          className={`hx-listing__save${saved ? ' is-saved' : ''}`}
+          className="hx-listing__save"
           variant="solid"
           size="sm"
-          label={saved ? `Bỏ lưu: ${listing.title}` : `Lưu tin: ${listing.title}`}
-          aria-pressed={saved}
+          // Guests have no saved list: the heart signs them in, then brings them back to this room.
+          label={`Đăng nhập để lưu tin: ${listing.title}`}
           icon={<Heart aria-hidden="true" />}
-          onClick={() => setSaved(value => !value)}
+          onClick={() => navigate('/auth?section=login', { state: { from: listing.href ?? '/' } })}
         />
       </div>
       <div className="hx-listing__body">

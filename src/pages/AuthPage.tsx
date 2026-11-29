@@ -15,7 +15,7 @@ import { usePasswordRecovery } from '../components/auth/usePasswordRecovery'
 import { useAuth } from '../contexts/AuthContext'
 import { authDestination, persistAuthDestination } from '../lib/authDestination'
 import { AUTH_SECTIONS, authSection, authSectionUrl, type AuthSection } from '../lib/authSections'
-import { getErrorMessage } from '../lib/errors'
+import { getErrorMessage, getSignInErrorMessage } from '../lib/errors'
 import { googleOAuthClientId } from '../lib/googleOAuthClient'
 import { normalizeEmail, normalizeFullName, USER_INPUT_LIMITS, validateFullName, validateRegistrationEmail, validateRegistrationPassword } from '../lib/userInputValidation'
 import './AuthPage.css'
@@ -86,7 +86,7 @@ export function AuthPage({ initialMode }: { initialMode?: 'signin' | 'signup' } 
     formSubmitLock.current = true
     setError(''); setSubmitting(true)
     try { await login(email, password) }
-    catch (reason) { setError(getErrorMessage(reason, 'Chưa đăng nhập được. Kiểm tra email và mật khẩu rồi thử lại.')) }
+    catch (reason) { setError(getSignInErrorMessage(reason, 'Chưa đăng nhập được. Kiểm tra email và mật khẩu rồi thử lại.')) }
     finally { formSubmitLock.current = false; setSubmitting(false) }
   }
 

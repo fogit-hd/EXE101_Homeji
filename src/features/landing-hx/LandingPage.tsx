@@ -79,6 +79,8 @@ export function LandingPage() {
     }]
   }).slice(0, 4), [listings])
 
+  // Both words lead to the featured listings; whichever filter is on there owns that section.
+  const featuredOwner = query.kind === 'roommate' ? 'Ở ghép' : 'Tìm trọ'
   const navItems = useMemo<NavItem[]>(() => [
     {
       label: 'Tìm trọ',
@@ -87,7 +89,7 @@ export function LandingPage() {
         setQuery(current => ({ ...current, kind: 'room' }))
       },
       cards: areaCards,
-      spy: '[data-chapter="near"], #tin-noi-bat',
+      spy: featuredOwner === 'Tìm trọ' ? '[data-chapter="near"], #tin-noi-bat' : '[data-chapter="near"]',
     },
     {
       label: 'Ở ghép',
@@ -95,11 +97,11 @@ export function LandingPage() {
       onSelect: () => {
         setQuery(current => ({ ...current, kind: 'roommate' }))
       },
-      spy: '[data-chapter="share"]',
+      spy: featuredOwner === 'Ở ghép' ? '[data-chapter="share"], #tin-noi-bat' : '[data-chapter="share"]',
     },
     { label: 'Xác minh', to: '#xac-minh', spy: '[data-chapter="verify"]' },
     { label: 'Cách hoạt động', to: '#cach-hoat-dong', spy: '#cach-hoat-dong' },
-  ], [areaCards])
+  ], [areaCards, featuredOwner])
 
   return (
     <MotionConfig reducedMotion="user">

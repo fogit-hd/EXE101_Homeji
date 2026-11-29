@@ -140,3 +140,102 @@
 .amenity-chip.active .amenity-chip__check { background: var(--text-accent, var(--grab-green)); color: var(--surface-elevated); border-color: transparent; }
 .rental-edit-form .amenity-chip:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 @media (max-width: 420px) { .rental-edit-form .amenity-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Edit post: two columns. The form scrolls on the left; photos, what is still missing
+   and the save actions stay in view on the right, so nobody scrolls to the end to act. */
+.post-editor { display: flex; flex-direction: column; gap: 16px; }
+.post-editor > .post-editor__main { max-width: none; margin: 0; }
+.post-editor__side { display: contents; }
+.post-editor__h {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin: 0 0 12px; font-family: var(--font-ui); font-size: var(--fs-lead, 1.125rem); line-height: 1.3; color: var(--text-heading);
+}
+.post-editor__main .post-editor__h { padding-top: 20px; margin-top: 8px; border-top: 1px solid var(--border); }
+.post-editor__main > .post-editor__h:first-child,
+.post-editor__main > section:first-child .post-editor__h { padding-top: 0; margin-top: 0; border-top: 0; }
+.post-editor__count { font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.post-editor__main .form-textarea { min-height: 140px; }
+.post-editor__main .form-group { margin-bottom: 14px; }
+.post-editor .rental-edit-form .form-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 16px; align-items: end; }
+/* A label that still wraps must not push its input below its neighbours. */
+.post-editor .rental-edit-form .form-row > .form-group { display: flex; flex-direction: column; justify-content: flex-end; }
+/* The native file button reads "Choose Files" in the browser's language; the label is the button instead. */
+.post-editor .post-editor__file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.post-editor__pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.post-editor__pick > .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.post-editor .post-editor__file:focus-visible + .btn { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+.post-editor .rental-media-card,
+.post-editor .post-editor__checklist { margin: 0; padding: 18px; }
+.post-editor .rental-media-card .form-group { margin-bottom: 0; }
+.post-editor__photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.post-editor__photos li { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface); }
+.post-editor__photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.post-editor__photo-remove {
+  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px;
+  padding: 0; border: 0; background: transparent; color: #fff; cursor: pointer;
+}
+.post-editor__photo-remove::before {
+  content: ''; position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%;
+  background: rgb(20 16 12 / 0.72);
+}
+.post-editor__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.post-editor__photo-remove svg { position: relative; margin: -6px -6px 0 0; }
+.post-editor__photo-remove:hover::before { background: var(--danger, #b42318); }
+.post-editor__photo-remove:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+
+.post-editor__checklist .post-editor__h { margin-bottom: 8px; }
+.post-editor__meter { height: 6px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+.post-editor__meter > span { display: block; height: 100%; border-radius: inherit; background: var(--action-primary); transition: width .25s ease; }
+.post-editor__checklist ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.post-editor__checklist a {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 4px 10px; border: 1px solid var(--border);
+  border-radius: 999px; color: var(--text-primary); font-size: var(--fs-sm); text-decoration: none;
+}
+.post-editor__checklist a::before { content: '+'; margin-right: 6px; color: var(--text-accent, var(--action-primary)); font-weight: 700; }
+.post-editor__checklist a:hover { border-color: var(--action-primary); }
+.post-editor__checklist a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+.post-editor .post-editor__actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; margin: 0; }
+.post-editor__actions > .btn { min-height: 48px; margin: 0; }
+.post-editor__archive { justify-self: center; min-height: 44px; color: var(--text-secondary); }
+
+@media (min-width: 1024px) {
+  .post-editor {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 380px); align-items: start; gap: 20px;
+  }
+  .post-editor__side {
+    position: sticky; top: calc(var(--hj-header-h, 72px) + 16px);
+    display: flex; flex-direction: column; gap: 12px;
+    max-height: calc(100dvh - var(--hj-header-h, 72px) - 32px); overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .post-editor .rental-media-upload { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .post-editor__meter > span { transition: none; } }
+
+/* Create post, step 1: the type cards sit in one row, the next step sits on the right. */
+.post-create__actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+.post-create__actions .form-hint { margin: 0; }
+.post-create__actions > .btn { min-height: 48px; min-width: 180px; }
+@media (min-width: 1024px) {
+  .rental-post-page .type-selector { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 20px; }
+}
+
+/* Edit page when the post could not be loaded: one centred message with its two ways out. */
+.post-editor__missing {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.post-editor__missing p { margin: 0; max-width: 56ch; }
+.post-editor__missing strong { color: var(--text-primary); font-size: 1.05rem; }
+.post-editor__missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.post-editor__missing-actions .btn { min-height: 44px; }

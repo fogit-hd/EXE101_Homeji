@@ -196,14 +196,6 @@ html:has(.hx) {
   color: var(--hx-text);
 }
 
-.hx-listing__save.is-saved {
-  color: var(--hx-accent-text);
-}
-
-.hx-listing__save.is-saved svg {
-  fill: currentColor;
-}
-
 .hx-listing__body {
   display: grid;
   gap: var(--hx-space-2);

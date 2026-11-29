@@ -12,7 +12,7 @@ import { useMotionPresence } from '../motion/useMotionPresence'
 import { useTabTransition } from '../motion/useTabTransition'
 import { GoogleSignInButton } from './GoogleSignInButton'
 
-import { getErrorMessage } from '../../lib/errors'
+import { getErrorMessage, getSignInErrorMessage } from '../../lib/errors'
 import { googleOAuthClientId } from '../../lib/googleOAuthClient'
 import {
   normalizeEmail,
@@ -109,7 +109,7 @@ export function AuthModal({ open, mode, intent, onModeChange, onClose, onSuccess
       await login(email, password)
       if (isCurrent(attempt)) onSuccess()
     } catch (err) {
-      if (isCurrent(attempt)) setError(getErrorMessage(err, 'Chưa đăng nhập được. Kiểm tra email và mật khẩu rồi thử lại.'))
+      if (isCurrent(attempt)) setError(getSignInErrorMessage(err, 'Chưa đăng nhập được. Kiểm tra email và mật khẩu rồi thử lại.'))
     } finally {
       if (isCurrent(attempt)) setSubmitting(false)
     }
