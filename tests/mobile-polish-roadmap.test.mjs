@@ -72,9 +72,12 @@ test('Be Vietnam Pro font loading is optimized with preload and non-blocking med
   )
   assert.match(
     html,
-    /<link[^>]+rel="stylesheet"[^>]+href="https:\/\/fonts\.googleapis\.com\/css2\?family=Be\+Vietnam\+Pro[^>]+media="print"[^>]+onload="this\.media='all'"/,
-    'uses non-render-blocking media="print" pattern with onload swap',
+    /<link[^>]+rel="stylesheet"[^>]+href="https:\/\/fonts\.googleapis\.com\/css2\?family=Be\+Vietnam\+Pro[^>]+media="print"[^>]+id="font-be-vietnam"/,
+    'uses non-render-blocking media="print" pattern',
   )
+  assert.match(html, /l\.media = 'all'[\s\S]*?getElementById\('font-be-vietnam'\)/, 'a hashed inline script swaps the sheet in once loaded')
+  // An onload="" attribute is an inline handler: CSP reports it under script-src-attr on every page load.
+  assert.doesNotMatch(html, /\son[a-z]+="/i, 'no inline event handler attributes')
   assert.match(
     html,
     /<noscript>[\s\S]*?<link[^>]+rel="stylesheet"[^>]+href="https:\/\/fonts\.googleapis\.com\/css2\?family=Be\+Vietnam\+Pro/,
