@@ -239,11 +239,13 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return data as T
 }
 
+const UPLOAD_BUSY_RETRIES = 2
+
 /** Multipart upload (do not set Content-Type — browser sets boundary). */
 export async function apiUpload<T>(
   path: string,
   formData: FormData,
-  options?: { auth?: boolean; params?: RequestOptions['params']; sessionRetried?: boolean },
+  options?: { auth?: boolean; params?: RequestOptions['params']; sessionRetried?: boolean; busyRetries?: number },
 ): Promise<T> {
   const auth = options?.auth !== false
   if (auth) await ensureFreshSession()
@@ -288,6 +290,14 @@ export async function apiUpload<T>(
   }
 
   if (!response.ok) {
+    // The server queues one upload at a time; a busy answer just means "wait a moment", so retry it for the user.
+    const busyRetries = options?.busyRetries ?? 0
+    if (response.status === 429 && busyRetries < UPLOAD_BUSY_RETRIES) {
+      const retryAfter = Number(response.headers.get('Retry-After'))
+      const waitMs = Math.min(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 3000, 10_000)
+      await new Promise(resolve => setTimeout(resolve, waitMs))
+      if (!auth || sessionStillCurrent(sessionEpoch)) return apiUpload<T>(path, formData, { ...options, busyRetries: busyRetries + 1 })
+    }
     if (auth && tokenState.token && response.status === 401 && getTokenState().token === tokenState.token) {
       const renewed = options?.sessionRetried ? null : await ensureFreshSession(tokenState.token)
       if (renewed && renewed !== tokenState.token) return apiUpload<T>(path, formData, { ...options, sessionRetried: true })
