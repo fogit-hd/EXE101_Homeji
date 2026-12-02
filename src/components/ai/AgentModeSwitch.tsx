@@ -1,6 +1,5 @@
 import { UserPremiumBadge } from '../membership/UserPremiumBadge'
 import { agentAccessSnapshot } from '../../lib/agentAccessSnapshot'
-import { HomejiAgentMark } from './HomejiAgentMark'
 import { memo, useEffect, useState } from 'react'
 import { getMySubscription } from '../../api'
 import type { AgentAccess } from '../../api/types'
@@ -219,9 +218,7 @@ export const AgentModeSwitch = memo(function AgentModeSwitch({
               <rect x="3.5" y="7" width="9" height="7" rx="2" />
               <path d="M5.5 7V4.5a2.5 2.5 0 0 1 5 0V7" />
             </svg>
-          ) : (
-            <HomejiAgentMark />
-          )}
+          ) : null}
           Agent {isPremium ? <UserPremiumBadge /> : <small>{badgeText}</small>}
         </button>
       </div>
