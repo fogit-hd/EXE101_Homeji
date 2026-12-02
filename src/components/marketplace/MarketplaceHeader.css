@@ -452,7 +452,6 @@ html:root #root .marketplace-header .marketplace-header__utility-action:focus-vi
   html:root #root .marketplace-header .marketplace-header__utilities { flex-wrap: wrap; width: 100%; row-gap: 12px; }
   html:root #root .marketplace-header .marketplace-header__utility-actions { flex: 1 1 100%; width: 100%; }
   html:root #root .marketplace-header .marketplace-header__utility-action { flex: 1 1 0; min-width: 0; }
-  html:root #root .marketplace-header .marketplace-header__utility-action.marketplace-header__game { flex: none; width: 44px; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:root #root .marketplace-header .marketplace-header__utility-action { transition: none; }
@@ -482,11 +481,7 @@ html:root #root .marketplace-header .marketplace-header__utility-action:focus-vi
   :is(html:root #root,html:root body) .marketplace-header .marketplace-header__utility-action[data-glass-control] { background: ButtonFace; color: ButtonText; }
 }
 
-.marketplace-header__game { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); color: var(--text-primary); background: var(--surface-elevated); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 @media (max-width: 600px) { #root .marketplace-header__utility-actions { flex-wrap: wrap; } }
-
-/* The game stays reachable without pushing the wallet actions onto three lines. */
-@media (max-width: 767px) { .marketplace-header__game .homeji-game-launcher__label { display: none; } .marketplace-header__utility-action { white-space: nowrap; } }
 
 html:root body #root .marketplace-header :is(button, a) { min-height: 44px; min-width: 44px; }
 html:root body #root .marketplace-header__tabs { min-height: 52px; padding-block: 4px; }
@@ -553,3 +548,5 @@ html:root body #root .marketplace-header .food-distance > span { position: absol
   html:root body #root .marketplace-header .marketplace-header__quick-controls .food-meal-chips { flex-wrap: wrap; min-width: 0; max-width: 100%; }
   html:root body #root .marketplace-header .food-distance { margin-left: auto; }
 }
+
+@media (max-width: 767px) { .marketplace-header__utility-action { white-space: nowrap; } }

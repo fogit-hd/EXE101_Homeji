@@ -878,9 +878,6 @@ html:root #root .homeji-assistant .map-chatbot__privacy summary:hover {
   .homeji-assistant :is(.homeji-assistant__window,.map-chatbot__form,.homeji-assistant__starters > button,.map-chatbot__context-prompts button,.map-chatbot__send)::before { display: none; }
   html:root #root .homeji-assistant :is(.homeji-assistant__window,.map-chatbot__form,.map-chatbot__send,.map-chatbot__context,.homeji-assistant__starters > button) { border: 1px solid ButtonText; background: Canvas; color: CanvasText; box-shadow: none; }
 }
-.homeji-assistant__wait-tools { width: 100%; max-width: 780px; margin: 0 auto; padding: 4px 14px; }
-.homeji-assistant__wait-tools[hidden] { display: none; }
-.homeji-assistant__wait-tools > .homeji-game-launcher { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--assistant-line); border-radius: var(--radius-lg); background: var(--assistant-quiet); color: var(--assistant-ink); min-height: 38px; padding: 6px 11px; font-size: var(--fs-xs); }
 .homeji-assistant .homeji-agent-context { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:8px 12px; border-top:1px solid var(--assistant-line); color:var(--assistant-muted); font-size:var(--fs-xs); background:var(--assistant-bg); }
 .homeji-assistant .agent-mode-switch {
   max-width: 780px;

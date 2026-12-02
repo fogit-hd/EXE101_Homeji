@@ -35,7 +35,6 @@ const overrides = {
   '../../ErrorBoundary': moduleUrl('export const ErrorBoundary = ({ children }) => children'),
   './ChatbotMediaPreview': moduleUrl('export const ChatbotMediaPreview = () => null'),
   './ChatbotMediaComposer': moduleUrl('export const ChatbotMediaComposer=()=>null;export const ChatbotMediaPreview=()=>null'),
-  '../games/GameLauncher': moduleUrl('export const GameLauncher=()=>null'),
   '../ai/AgentPostPreview': moduleUrl('export const AgentPostPreview=()=>null'),
   '../ai/AgentModeSwitch': moduleUrl('export const AgentModeSwitch=()=>null'),
   '../ai/ChatbotLocationControl': moduleUrl('export const ChatbotLocationControl=()=>null'),

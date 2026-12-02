@@ -3,7 +3,6 @@ import { primaryOf, type MarketplacePrimary, type MarketplaceTab } from '../../l
 import { formatAvailableBalance } from '../../lib/walletMoney'
 import { SegmentedTabs } from '../motion/SegmentedTabs'
 import { MotionTabs } from '../motion/MotionTabs'
-import { GameLauncher } from '../games/GameLauncher'
 import { useIsMobile } from '../../mobile/useIsMobile'
 import { MobileTabs } from '../../mobile/MobileTabs'
 import '../../mobile/market/mobile-market.css'
@@ -146,7 +145,6 @@ export function MarketplaceHeader({
           <PersistentWalletBalance availableBalance={availableBalance} status={walletStatus}
             onOpen={tab === 'wallet' || walletStatus === 'loading' ? undefined : onTopUp} />
           <div className="marketplace-header__utility-actions">
-            <GameLauncher className="marketplace-header__utility-action marketplace-header__game" />
             {tab !== 'wallet' ? (
               <button type="button" className="marketplace-header__primary marketplace-header__utility-action"
                 onPointerMove={reflectUtilityAction} onClick={onOpenSell}>

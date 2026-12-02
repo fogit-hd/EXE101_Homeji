@@ -43,7 +43,6 @@ import type { RentalAssistantSelection, RentalAssistantComparison } from '../../
 import { decisionMatchesChoices, rentalScenarioSnapshot } from '../../lib/rentalJourney'
 import { isVisibleFocusTarget } from '../../lib/isVisibleFocusTarget'
 import type { ChatbotDraftAttachment } from '../../lib/chatbotMedia'
-import { GameLauncher } from '../games/GameLauncher'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { recoverPostingImages } from '../../lib/chatbotPostingContext'
 import { useChatbotAgentWorkflow } from './useChatbotAgentWorkflow'
@@ -543,7 +542,7 @@ export function MapChatbot({
     let child: HTMLElement | null = panelRef.current?.parentElement ?? null
     while (child && child !== document.body) {
       for (const sibling of child.parentElement?.children ?? []) {
-        if (!(sibling instanceof HTMLElement) || sibling === child || sibling.matches('.auth-modal-overlay,.homeji-memory')) continue
+        if (!(sibling instanceof HTMLElement) || sibling === child || sibling.matches('.auth-modal-overlay')) continue
         const wasInert = sibling.hasAttribute('inert')
         sibling.setAttribute('inert', '')
         restore.push(() => { if (!wasInert) sibling.removeAttribute('inert') })
@@ -999,9 +998,6 @@ export function MapChatbot({
             </div>
             {error ? <p className="map-chatbot__error" role="alert">{error}</p> : null}
             {copyStatus ? <p className="homeji-assistant__feedback" role="status">{copyStatus}</p> : null}
-            <div className="homeji-assistant__wait-tools" hidden={!showTyping}>
-              <GameLauncher waiting={showTyping} />
-            </div>
             {showTyping ? <div className="map-chatbot__request-status"><span>Bạn vẫn có thể soạn tin</span><button type="button" onClick={stopRequest}>Dừng chờ</button></div> : null}
             <ChatbotComposer
               open={open}
