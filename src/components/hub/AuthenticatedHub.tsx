@@ -27,6 +27,8 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useConversationInbox } from '../../hooks/useConversationInbox'
 import { HeartIcon } from '../icons/SvgIcons'
 import { formatPrice, rentalPostTypeLabel } from '../../lib/labels'
+import { rankedListingAmenities } from '../../lib/listingAmenities'
+import { isApartmentListing } from '../../lib/rentalPropertyCategory'
 import { mapSectionUrl, ROOMMATE_INVITATIONS_URL } from '../../lib/mapDeepLinks'
 import { marketplaceItemUrl } from '../../lib/marketplaceSellers'
 import { isUsefulSearchQuery } from '../../lib/searchQuery'
@@ -301,10 +303,13 @@ export function AuthenticatedHub() {
                       <span className="hub-room__copy">
                         <b>{post.title}</b>
                         <span>{post.address}</span>
-                        <small>
-                          {post.area > 0 ? `${post.area} m² · ` : ''}
-                          {rentalPostTypeLabel[post.type]}
-                        </small>
+                        <span className="hub-room__facts" aria-label="Thông số phòng">
+                          {Number.isFinite(post.area) && post.area > 0 ? <span>{post.area} m²</span> : null}
+                          <span>{isApartmentListing(post.title) ? 'Căn hộ' : post.type === RentalPostType.VacantRoom ? 'Phòng trọ' : rentalPostTypeLabel[post.type]}</span>
+                        </span>
+                        {(post.amenities?.length ?? 0) > 0 ? <span className="hub-room__amenities" aria-label="Tiện ích chính">
+                          {rankedListingAmenities(post.amenities ?? []).slice(0, 2).map(({ label }) => <span key={label} title={label}>{label}</span>)}
+                        </span> : null}
                       </span>
                       <span className="hub-room__price">
                         <strong>{formatPrice(post.price)}</strong>

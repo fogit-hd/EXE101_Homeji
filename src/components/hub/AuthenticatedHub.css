@@ -545,6 +545,20 @@
   text-overflow: ellipsis;
 }
 .hub-room__copy small { color: var(--hub-muted); font-size: 0.75rem; line-height: 1.125rem; }
+html:root #root .hub-room__copy :is(.hub-room__facts,.hub-room__amenities) {
+  display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; white-space: normal;
+}
+html:root #root .hub-room__facts > span,
+html:root #root .hub-room__amenities > span {
+  box-sizing: border-box; max-width: 100%; padding: 3px 8px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface-input); color: var(--text-secondary);
+  font-size: .75rem; font-weight: 600; line-height: 20px;
+}
+html:root #root .hub-room__amenities > span {
+  border-color: transparent; border-radius: 14px;
+  background: var(--brand-soft); color: var(--action-on-soft);
+}
 .hub-room__price { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 .hub-room__price strong { color: #00b14f; font-size: 1.125rem; font-weight: 800; white-space: nowrap; }
 .hub-room__price small { color: var(--hub-muted); font-size: 0.75rem; }

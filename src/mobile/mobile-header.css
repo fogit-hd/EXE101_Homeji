@@ -40,6 +40,7 @@
 .m-header__actions { display: flex; flex: none; align-items: center; gap: 0; }
 
 /* One quiet icon-button style for every action, whichever component draws it. */
+.m-header { overflow-x: clip; }
 .m-header .m-header__icon,
 .m-header .hj-search-open,
 .m-header .hj-ai-btn,

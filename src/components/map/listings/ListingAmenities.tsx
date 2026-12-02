@@ -1,30 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
-import { amenityLabel } from '../../../lib/labels'
+import { rankedListingAmenities } from '../../../lib/listingAmenities'
 import { useIsMobile } from '../../../mobile/useIsMobile'
 import { MobileSheet } from '../../../mobile/MobileSheet'
 import './ListingAmenities.css'
 
 const key = (label: string) => label.trim().toLocaleLowerCase('vi-VN')
-const priorities = new Set(['Máy lạnh', 'Máy nước nóng', 'Bếp', 'Giờ tự do', 'Không chung chủ'].map(key))
-
-/** Never infer amenities: normalize and rank only values supplied by the listing. */
-function rankedAmenities(values: string[], selected: string[]) {
-  const wanted = new Set(selected.map(value => key(amenityLabel(value))))
-  const unique = new Map<string, string>()
-  for (const raw of values) {
-    if (!raw.trim()) continue
-    const label = amenityLabel(raw)
-    if (!unique.has(key(label))) unique.set(key(label), label)
-  }
-  return [...unique.values()].map(label => ({ label, matched: wanted.has(key(label)) }))
-    .sort((a, b) => Number(b.matched) - Number(a.matched) || Number(priorities.has(key(b.label))) - Number(priorities.has(key(a.label))))
-}
 
 export function ListingAmenities({ values, selected = [], title, area, propertyType }: { values: string[]; selected?: string[]; title: string; area?: string; propertyType?: string }) {
-  const amenities = rankedAmenities(values, selected)
+  const amenities = rankedListingAmenities(values, selected)
   const matched = amenities.filter(item => item.matched)
-  const primary = amenities.filter(item => !item.matched && priorities.has(key(item.label)))
+  const primary = amenities.filter(item => !item.matched && item.primary)
   const preview = [...matched, ...primary].slice(0, Math.max(2, matched.length))
   const isMobile = useIsMobile()
   const [desktopOpen, setDesktopOpen] = useState(false)

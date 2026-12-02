@@ -36,7 +36,7 @@ const rentalItems = [
     longitude: 106.8,
     maxOccupants: 2,
     availableSlots: 2,
-    amenities: ['WIFI', 'AIR_CONDITIONER'],
+    amenities: ['WIFI', 'AIR_CONDITIONER', 'WATER_HEATER', 'WATER_HEATER'],
     thumbnailPath: svgPhoto,
     media: [{ id: 'm1', url: svgPhoto, type: 1, sortOrder: 0 }],
     createdAt: stamp,
@@ -364,6 +364,10 @@ async function setupContext({ width, height, theme, role }) {
   await page.goto(`${base}/`)
   await page.locator('.hub-rooms > ul > li').first().waitFor({ state: 'visible', timeout: 15000 })
   await page.locator('.hub-market > ul > li').first().waitFor({ state: 'visible', timeout: 15000 })
+  const roomCard = page.locator('.hub-rooms > ul > li').first()
+  assert.deepEqual(await roomCard.locator('.hub-room__amenities > span').allTextContents(), ['Máy lạnh', 'Máy nước nóng'], 'Home cards prioritize real amenities, normalize labels and remove duplicates')
+  assert.ok((await roomCard.locator('.hub-room__facts > span').count()) >= 1, 'Property facts use separate readable chips')
+  assert.equal(await roomCard.locator('a button,a a').count(), 0, 'Amenity chips must keep the room link free of nested interactive controls')
   const skip = page.getByRole('button', { name: 'Bỏ qua', exact: true })
   if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {})
   await page.locator('.hj-intro').waitFor({ state: 'hidden', timeout: 15000 })
@@ -587,7 +591,7 @@ try {
         promoHeight: promoRect?.height ?? 0,
       }
     })
-    assert.ok(mobile.scrollWidth <= mobile.clientWidth, `Mobile horizontal overflow (${theme})`)
+    assert.ok(mobile.scrollWidth <= mobile.clientWidth, `Mobile horizontal overflow (${theme}): ${JSON.stringify(mobile)}`)
     assert.deepEqual(mobile.photoOverlaps, [], `Mobile photo must not overlap room copy (${theme})`)
     assert.equal(mobile.roomsCount, 4)
     assert.equal(mobile.marketCount, 4)
