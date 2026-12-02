@@ -550,3 +550,17 @@ html:root body #root .marketplace-header .food-distance > span { position: absol
 }
 
 @media (max-width: 767px) { .marketplace-header__utility-action { white-space: nowrap; } }
+/* The balance is plain text, with no shared glass frame or decoration. */
+html:root #root .marketplace-header .marketplace-header__wallet {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:root #root .marketplace-header .marketplace-header__wallet::before,
+html:root #root .marketplace-header .marketplace-header__wallet::after {
+  display: none !important;
+}

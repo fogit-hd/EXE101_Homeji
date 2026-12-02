@@ -199,7 +199,7 @@ function PersistentWalletBalance({
   const showAmount = status === 'ready' && availableBalance != null
   const Tag = onOpen ? 'button' : 'div'
   return (
-    <Tag className={`marketplace-header__wallet${onOpen ? ' is-link' : ''}`} aria-live="polite"
+    <Tag className={`marketplace-header__wallet${onOpen ? ' is-link' : ''}`} data-glass-exclude aria-live="polite"
       {...(onOpen ? { type: 'button' as const, onClick: onOpen, title: 'Nạp tiền vào ví' } : {})}>
       {status === 'loading' ? (
         <span className="marketplace-header__wallet-skeleton" aria-label="Đang tải số dư" />
