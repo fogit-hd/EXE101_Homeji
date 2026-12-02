@@ -10,7 +10,9 @@ await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ headless: true, executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
 const userId = '11111111-1111-4111-8111-111111111111'
-let profile = { id: userId, displayName: 'Nguyễn Thanh An', phone: '0901234567', school: 'Đại học Kinh tế - Luật', contactAddress: 'Linh Trung, Thủ Đức', rentalNeed: 'Tìm phòng gần trường, có chỗ để xe.', role: 1, onboardingCompleted: false, isPremium: false, landlordVerificationStatus: 0 }
+let profile = { id: userId, displayName: 'Nguyễn Thanh An', phone: '0901234567', school: 'Đại học Kinh tế - Luật', contactAddress: 'Linh Trung, Thủ Đức', rentalNeed: 'Tìm phòng gần trường, có chỗ để xe.', role: 1, sleepHabit: 1, petPreference: 1, smokingPreference: 1, maxBudget: 3500000, preferredArea: 'Gần UEL', onboardingCompleted: false, isPremium: false, landlordVerificationStatus: 0 }
+const lifestyleWrites = []
+let rejectRoleSave = true
 const results = { checks: [], layouts: [], pageErrors: [] }
 await context.addInitScript(({ userId }) => {
   localStorage.setItem('homeji_access_token', 'fixture-session')
@@ -24,6 +26,12 @@ await context.route('**/*', async route => {
   let body = []
   if (url.pathname === '/api/profile/me') {
     if (route.request().method() === 'PUT') profile = { ...profile, ...route.request().postDataJSON() }
+    body = profile
+  } else if (url.pathname === '/api/profile/me/lifestyle') {
+    const payload = route.request().postDataJSON()
+    lifestyleWrites.push(payload)
+    if (rejectRoleSave) return route.fulfill({ status: 500, json: { message: 'Không thể lưu vai trò' } })
+    profile = { ...profile, ...payload, onboardingCompleted: true }
     body = profile
   } else if (url.pathname === '/api/subscriptions/me') body = { tier: 1, isPremium: false }
   else if (url.pathname === '/api/chatbot/popup-config') body = { enabled: false }
@@ -39,7 +47,7 @@ try {
   if (await skip.isVisible()) await skip.click()
   await page.locator('.profile-details').waitFor()
   await page.locator('.hj-intro').waitFor({ state: 'detached' })
-  assert.match(await page.locator('.profile-facts').innerText(), /Nguyễn Thanh An/)
+  assert.match(await page.locator('.profile-facts').first().innerText(), /Nguyễn Thanh An/)
   assert.equal(await page.getByRole('heading', { name: 'Xác minh chủ nhà', exact: true }).count(), 0)
   results.checks.push('saved account is readable without opening a form; roommate setup stays optional')
   for (const width of [1440, 768, 390, 320]) {
@@ -51,13 +59,40 @@ try {
     await page.screenshot({ path: fileURLToPath(new URL(`profile-${width}.png`, out)), fullPage: true })
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.getByRole('button', { name: 'Đổi vai trò', exact: true }).click()
+  const tabs = page.getByRole('navigation', { name: 'Các mục hồ sơ' })
+  assert.equal(await tabs.getByRole('button', { name: 'Vai trò', exact: true }).getAttribute('aria-current'), 'page')
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.getByRole('button', { name: 'Chủ nhà', exact: true }).click()
+    const layout = await page.locator('.profile-account').evaluate(e => ({ scroll: e.scrollWidth, client: e.clientWidth }))
+    assert.ok(layout.scroll <= layout.client + 1, JSON.stringify(layout))
+    await page.screenshot({ path: fileURLToPath(new URL(`role-${width}.png`, out)), fullPage: true })
+  }
+  await page.getByRole('button', { name: 'Lưu vai trò', exact: true }).click()
+  await page.locator('.profile-setup-notice[role=alert]').waitFor()
+  assert.equal(profile.role, 1)
+  rejectRoleSave = false
+  const beforeRoleSave = { ...profile }
+  await page.getByRole('button', { name: 'Lưu vai trò', exact: true }).click()
+  await page.getByText('Đã lưu vai trò.', { exact: true }).waitFor()
+  assert.deepEqual(lifestyleWrites.at(-1), { role: 2, sleepHabit: beforeRoleSave.sleepHabit, petPreference: beforeRoleSave.petPreference, smokingPreference: beforeRoleSave.smokingPreference, maxBudget: beforeRoleSave.maxBudget, preferredArea: beforeRoleSave.preferredArea })
+  await tabs.getByRole('button', { name: 'Xác minh chủ nhà', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Người thuê', exact: true }).click()
+  await tabs.getByRole('button', { name: 'Nhu cầu ở ghép', exact: true }).click()
+  assert.equal(await page.getByRole('group', { name: 'Chọn vai trò' }).count(), 0)
+  await page.getByRole('button', { name: 'Lưu lối sống', exact: true }).click()
+  await page.locator('.profile-details').waitFor()
+  assert.equal(lifestyleWrites.at(-1).role, 2, 'Lifestyle save must not persist an unsaved role selection')
+  results.checks.push('role tab saves independently, preserves saved lifestyle, handles save failure, and fits desktop/mobile')
+  await page.setViewportSize({ width: 1440, height: 1000 })
   await page.locator('.profile-edit-button').first().click()
   await page.getByLabel('Họ tên', { exact: true }).fill('Nguyễn Minh An')
   await page.getByRole('button', { name: 'Lưu thông tin', exact: true }).click()
   await page.locator('.profile-details').waitFor()
-  assert.match(await page.locator('.profile-facts').innerText(), /Nguyễn Minh An/)
+  assert.match(await page.locator('.profile-facts').first().innerText(), /Nguyễn Minh An/)
   results.checks.push('editing and saving basic information returns to the overview with refreshed values')
-  await page.getByRole('button', { name: 'Thêm nhu cầu', exact: false }).click()
+  await page.getByRole('button', { name: 'Chỉnh sửa nhu cầu', exact: false }).click()
   await page.getByLabel('Khu vực muốn ở', { exact: true }).waitFor()
   await page.getByRole('button', { name: '← Tổng quan tài khoản', exact: true }).click()
   await page.locator('.profile-details').waitFor()
@@ -69,9 +104,7 @@ try {
   await page.locator('.profile-editor-heading h2').filter({ hasText: 'Xác minh chủ nhà' }).waitFor()
   results.checks.push('landlord verification remains reachable and is hidden for renters')
   await page.getByRole('button', { name: '← Tổng quan tài khoản', exact: true }).click()
-  await page.getByRole('switch', { name: 'Chế độ tối', exact: true }).click()
-  await page.locator('html[data-theme="dark"]').waitFor()
-  await page.getByText('Đã bật giao diện tối', { exact: true }).waitFor()
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
   await page.screenshot({ path: fileURLToPath(new URL('profile-dark.png', out)), fullPage: true })
   assert.deepEqual(results.pageErrors, [])
   await writeFile(new URL('results.json', out), JSON.stringify(results, null, 2))

@@ -49,7 +49,7 @@ import './MarketplacePage.css'
 import './ProfilePage.css'
 import '../components/auth/ProfileSetupNotice.css'
 
-type ProfileTab = 'basic' | 'lifestyle' | 'verify'
+type ProfileTab = 'basic' | 'role' | 'lifestyle' | 'verify'
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_CONTENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -66,9 +66,9 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
   const [searchParams] = useSearchParams()
   const returnTo = profileReturnTo(searchParams.get('returnTo'))
   const [editing, setEditing] = useState(() => lifestyleOnly || searchParams.has('profileTab'))
-  const [tab, setTab] = useState<ProfileTab>(() => lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : 'basic')
+  const [tab, setTab] = useState<ProfileTab>(() => lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : searchParams.get('profileTab') === 'role' ? 'role' : 'basic')
   if (useChangedInputs([searchParams.get('profileTab')])) {
-    setTab(lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : 'basic')
+    setTab(lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : searchParams.get('profileTab') === 'role' ? 'role' : 'basic')
     if (searchParams.has('profileTab')) setEditing(true)
   }
   const [displayName, setDisplayName] = useState('')
@@ -88,6 +88,7 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
   const [savingProfile, setSavingProfile] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [savingLifestyle, setSavingLifestyle] = useState(false)
+  const [savingRole, setSavingRole] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [verification, setVerification] = useState<LandlordVerification | null>(null)
   const [verifyNote, setVerifyNote] = useState('')
@@ -97,7 +98,7 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
 
   const profileLoading = !profile && !needsProfileSetup
 
-  const showVerifyTab = role === UserRole.Landlord || profile?.role === UserRole.Landlord
+  const showVerifyTab = profile?.role === UserRole.Landlord
   const verifyStatus =
     verification?.status ?? profile?.landlordVerificationStatus ?? LandlordVerificationStatus.NotSubmitted
 
@@ -224,6 +225,29 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
     }
   }
 
+  const handleRoleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!profile || needsProfileSetup || savingRole) return
+    setSavingRole(true)
+    setSaveError('')
+    try {
+      await updateMyLifestyle({
+        role,
+        sleepHabit: profile.sleepHabit,
+        petPreference: profile.petPreference,
+        smokingPreference: profile.smokingPreference,
+        maxBudget: profile.maxBudget ?? undefined,
+        preferredArea: profile.preferredArea ?? undefined,
+      })
+      await refreshProfile()
+      showToast('Đã lưu vai trò.', 'success')
+    } catch (err) {
+      setSaveError(getErrorMessage(err, 'Chưa lưu được vai trò. Hãy thử lại.'))
+    } finally {
+      setSavingRole(false)
+    }
+  }
+
   const handleLifestyleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (needsProfileSetup) { setTab('basic'); showToast('Hãy lưu Thông tin cơ bản trước khi thêm lối sống.', 'info'); return }
@@ -237,7 +261,7 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
     setSaveError('')
     try {
       await updateMyLifestyle({
-        role,
+        role: profile?.role === UserRole.Landlord ? UserRole.Landlord : UserRole.Renter,
         sleepHabit,
         petPreference,
         smokingPreference,
@@ -245,7 +269,7 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
         preferredArea: preferredArea.trim() || undefined,
       })
       await refreshProfile()
-      showToast('Đã lưu lối sống & vai trò.', 'success')
+      showToast('Đã lưu lối sống.', 'success')
       if (!lifestyleOnly) setEditing(false)
     } catch (err) {
       setSaveError(getErrorMessage(err, 'Chưa lưu được lối sống. Hãy thử lại.'))
@@ -305,9 +329,9 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
       {!lifestyleOnly && !editing && !needsProfileSetup ? <ProfileOverview contactEditor={<PremiumContactEditor key={profile!.id} />} profile={profile!} verificationStatus={verifyStatus} onEdit={next => { setTab(next); setEditing(true); setSaveError('') }} /> : null}
       <div className="profile-workspace__content" hidden={!lifestyleOnly && !editing && !needsProfileSetup}>
       {!lifestyleOnly && <header className="profile-editor-heading">
-        {!needsProfileSetup && <button type="button" className="profile-text-action" disabled={savingProfile || savingLifestyle || verifyBusy} onClick={() => { setEditing(false); setSaveError('') }}>← Tổng quan tài khoản</button>}
-        <h2>{tab === 'basic' ? 'Thông tin cơ bản' : tab === 'lifestyle' ? 'Nhu cầu ở ghép' : 'Xác minh chủ nhà'}</h2>
-        <p>{tab === 'basic' ? 'Tên là thông tin cần lưu để bắt đầu. Bạn có thể bổ sung các mục khác sau.' : tab === 'lifestyle' ? 'Phần này tùy chọn, giúp tìm người ở ghép phù hợp với bạn.' : 'Gửi giấy tờ và theo dõi kết quả xét duyệt tại đây.'}</p>
+        {!needsProfileSetup && <button type="button" className="profile-text-action" disabled={savingProfile || savingLifestyle || savingRole || verifyBusy} onClick={() => { setEditing(false); setSaveError('') }}>← Tổng quan tài khoản</button>}
+        <h2>{tab === 'basic' ? 'Thông tin cơ bản' : tab === 'role' ? 'Vai trò' : tab === 'lifestyle' ? 'Nhu cầu ở ghép' : 'Xác minh chủ nhà'}</h2>
+        <p>{tab === 'basic' ? 'Tên là thông tin cần lưu để bắt đầu. Bạn có thể bổ sung các mục khác sau.' : tab === 'role' ? 'Chọn vai trò phù hợp với cách bạn sử dụng Homeji.' : tab === 'lifestyle' ? 'Phần này tùy chọn, giúp tìm người ở ghép phù hợp với bạn.' : 'Gửi giấy tờ và theo dõi kết quả xét duyệt tại đây.'}</p>
       </header>}
       {needsProfileSetup ? <aside className="profile-setup-notice" role="status" data-glass-exclude>
         <div><strong>Bước tiếp theo: lưu thông tin tài khoản</strong><p>Nhập tên ở mục Thông tin cơ bản rồi chọn Lưu thông tin. Sau đó bạn có thể nạp tiền và thanh toán; không cần điền lối sống.</p></div>
@@ -317,6 +341,20 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
       </aside> : returnTo ? <aside className="profile-setup-notice" role="status" data-glass-exclude>
         <p>Thông tin tài khoản đã được lưu. Bạn có thể quay lại và tiếp tục thao tác.</p><Link className="btn btn-primary" to={returnTo}>Quay lại thao tác trước</Link>
       </aside> : null}
+
+      {!lifestyleOnly && <nav className="tabs profile-editor-tabs" aria-label="Các mục hồ sơ">
+        {([
+          ['basic', 'Thông tin cơ bản'],
+          ['role', 'Vai trò'],
+          ['lifestyle', 'Nhu cầu ở ghép'],
+          ...(showVerifyTab ? [['verify', 'Xác minh chủ nhà']] : []),
+        ] as [ProfileTab, string][]).map(([section, label]) => (
+          <button key={section} type="button" className={`tab${tab === section ? ' active' : ''}`}
+            aria-current={tab === section ? 'page' : undefined}
+            disabled={savingProfile || savingLifestyle || savingRole || verifyBusy}
+            onClick={() => { setTab(section); setSaveError('') }}>{label}</button>
+        ))}
+      </nav>}
 
       {saveError ? <p className="profile-setup-notice" role="alert">{saveError}</p> : null}
       {tab === 'basic' ? (
@@ -444,19 +482,17 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
         </form>
       ) : null}
 
-      {tab === 'lifestyle' ? (
-        <form className="profile-section map-motion-fade-up" onSubmit={(e) => void handleLifestyleSave(e)}>
-          <header className="profile-section__head">
-            <h3>{lifestyleOnly ? 'Thông tin lối sống' : 'Lối sống & vai trò'}</h3>
-            <p>Dùng để gợi ý phòng / ở ghép phù hợp hơn.</p>
-          </header>
-
-          {!lifestyleOnly ? <div className="form-group">
+      {tab === 'role' && !lifestyleOnly ? (
+        <form className="profile-section map-motion-fade-up" onSubmit={(e) => void handleRoleSave(e)}>
+          <header className="profile-section__head"><h3>Vai trò</h3><p>Người thuê tìm phòng và bạn ở ghép. Chủ nhà đăng tin và quản lý phòng cho thuê.</p></header>
+          <div className="form-group">
             <span className="form-label">Vai trò</span>
             <div className="profile-role-toggle" role="group" aria-label="Chọn vai trò">
               <button
                 type="button"
                 className={`profile-role-toggle__btn${role === UserRole.Renter ? ' is-active' : ''}`}
+                disabled={savingRole}
+                aria-pressed={role === UserRole.Renter}
                 onClick={() => setRole(UserRole.Renter)}
               >
                 {userRoleLabel[UserRole.Renter]}
@@ -464,12 +500,29 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
               <button
                 type="button"
                 className={`profile-role-toggle__btn${role === UserRole.Landlord ? ' is-active' : ''}`}
+                disabled={savingRole}
+                aria-pressed={role === UserRole.Landlord}
                 onClick={() => setRole(UserRole.Landlord)}
               >
                 {userRoleLabel[UserRole.Landlord]}
               </button>
             </div>
-          </div> : null}
+          </div>
+
+          <div className="profile-section__actions">
+            <button type="submit" className="btn btn-primary" disabled={savingRole || needsProfileSetup || !profile || role === profile.role}>
+              {savingRole ? 'Đang lưu…' : 'Lưu vai trò'}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {tab === 'lifestyle' ? (
+        <form className="profile-section map-motion-fade-up" onSubmit={(e) => void handleLifestyleSave(e)}>
+          <header className="profile-section__head">
+            <h3>{lifestyleOnly ? 'Thông tin lối sống' : 'Nhu cầu ở ghép'}</h3>
+            <p>Dùng để gợi ý phòng / ở ghép phù hợp hơn.</p>
+          </header>
 
           <div className="profile-grid">
             <div className="form-group">

@@ -422,3 +422,16 @@
   border-radius: var(--hj-radius-lg, 22px);
   padding: 20px;
 }
+
+.profile-editor-tabs {
+  flex-wrap: wrap;
+}
+
+.profile-editor-tabs .tab:active {
+  transform: none;
+}
+
+.profile-editor-tabs .tab:focus-visible {
+  outline: 2px solid var(--maps-blue);
+  outline-offset: -2px;
+}
