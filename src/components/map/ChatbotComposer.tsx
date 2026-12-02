@@ -79,7 +79,6 @@ export function ChatbotComposer({
                       showPreview={false}
                       attachments={attachments}
                       disabled={mediaDisabled}
-                      recaptchaSiteKey={config?.recaptchaSiteKey}
                       onChange={setAttachments}
                       onError={setError}
                       onBusyChange={setMediaBusy}
@@ -139,13 +138,7 @@ export function ChatbotComposer({
                 </details>
                 <p className="homeji-assistant__disclaimer">
                   <span>Bot AI có thể chưa hoàn toàn chính xác.</span>
-                  {config?.recaptchaSiteKey ? (
-                    <span>
-                      <a href="https://policies.google.com/privacy?hl=vi" target="_blank" rel="noreferrer">Quyền riêng tư</a>
-                      {' và '}
-                      <a href="https://policies.google.com/terms?hl=vi" target="_blank" rel="noreferrer">Điều khoản sử dụng</a>
-                    </span>
-                  ) : null}
+
                 </p>
               </div>
               </ProfileGate>

@@ -2,7 +2,6 @@ import { resultCountBucket, type FunnelEvent } from '../lib/analyticsPolicy'
 import { rentalScenarioSnapshot } from '../lib/rentalJourney'
 import { foodCriteriaSnapshot } from '../lib/foodChatIntent'
 import type { ChatbotAttachment } from '../lib/chatbotMedia'
-import { chatbotRecaptchaHeaders, requestChatbotCaptcha, type ChatbotAction } from '../lib/chatbotRecaptcha'
 import { trackFunnelEvent, trackVerifiedMarketplacePurchase, trackVerifiedPremiumPurchase } from '../lib/ga4'
 import { AI_REQUEST_TIMEOUT_MS, ApiRequestError, apiDownload, apiRequest, apiUpload, mayHaveSession } from './client'
 import { NotificationType } from './types'
@@ -403,26 +402,15 @@ export const getChatbotConversations = () =>
 export const getChatbotMessages = (conversationId: string, signal?: AbortSignal) =>
   apiRequest<ChatbotMessage[]>(`/api/chatbot/conversations/${encodeURIComponent(conversationId)}/messages`, { params: { limit: 40 }, signal })
 
-async function postChatbot<T>(path: string, action: ChatbotAction, body: unknown, signal?: AbortSignal, siteKey?: string | null, timeoutMs = AI_REQUEST_TIMEOUT_MS) {
-  const send = (headers?: Record<string, string>) =>
-    apiRequest<T>(path, { method: 'POST', body, signal, timeoutMs, headers })
-  const headers = siteKey ? await chatbotRecaptchaHeaders(siteKey, action, signal) : undefined
-  try {
-    return await send(headers)
-  } catch (error) {
-    if (!(error instanceof ApiRequestError) || error.status !== 403 ||
-      error.body.code !== 'chatbot_captcha_required' || typeof error.body.captchaSiteKey !== 'string' ||
-      !error.body.captchaSiteKey) throw error
-    const token = await requestChatbotCaptcha(error.body.captchaSiteKey, signal)
-    return send({ 'X-Homeji-Recaptcha': token })
-  }
+function postChatbot<T>(path: string, body: unknown, signal?: AbortSignal, timeoutMs = AI_REQUEST_TIMEOUT_MS) {
+  return apiRequest<T>(path, { method: 'POST', body, signal, timeoutMs })
 }
 
-export const transcribeChatbotAudio = (audio: ChatbotAttachment, signal?: AbortSignal, recaptchaSiteKey?: string | null) =>
-  postChatbot<{ text: string }>('/api/chatbot/transcriptions', 'chatbot_transcription', { audio }, signal, recaptchaSiteKey)
+export const transcribeChatbotAudio = (audio: ChatbotAttachment, signal?: AbortSignal) =>
+  postChatbot<{ text: string }>('/api/chatbot/transcriptions', { audio }, signal)
 
-export const sendChatbotMessage = (data: { location?: import("../lib/chatbotLocation").ChatbotLocation; postingAgent?: boolean; agentDraftId?: string; agentSessionId?: string; sessionMessages?: ChatbotMessage[]; conversationId?: string; message: string; saveHistory?: boolean; previousCriteria?: AiParsedSearchCriteria; rentalContext?: ChatbotRentalContext; rentalSelection?: ChatbotRentalSelection; foodContext?: ChatbotFoodContext; previousFoodCriteria?: ChatbotFoodCriteria; attachments?: ChatbotAttachment[] }, signal?: AbortSignal, recaptchaSiteKey?: string | null) =>
-  postChatbot<ChatbotReply>('/api/chatbot/messages', 'chatbot_message', {
+export const sendChatbotMessage = (data: { location?: import("../lib/chatbotLocation").ChatbotLocation; postingAgent?: boolean; agentDraftId?: string; agentSessionId?: string; sessionMessages?: ChatbotMessage[]; conversationId?: string; message: string; saveHistory?: boolean; previousCriteria?: AiParsedSearchCriteria; rentalContext?: ChatbotRentalContext; rentalSelection?: ChatbotRentalSelection; foodContext?: ChatbotFoodContext; previousFoodCriteria?: ChatbotFoodCriteria; attachments?: ChatbotAttachment[] }, signal?: AbortSignal) =>
+  postChatbot<ChatbotReply>('/api/chatbot/messages', {
     message: data.message,
     ...(data.location ? { location: data.location } : {}),
     ...(data.postingAgent ? { postingAgent: true } : {}),
@@ -440,7 +428,7 @@ export const sendChatbotMessage = (data: { location?: import("../lib/chatbotLoca
     } } : {}),
     ...(data.previousCriteria ? { previousCriteria: data.previousCriteria } : {}),
     ...(data.conversationId ? { conversationId: data.conversationId } : {}),
-  }, signal, recaptchaSiteKey, data.postingAgent ? 55_000 : AI_REQUEST_TIMEOUT_MS)
+  }, signal, data.postingAgent ? 55_000 : AI_REQUEST_TIMEOUT_MS)
 
 // Upload
 export const uploadImages = (files: File[], folder?: string) => {

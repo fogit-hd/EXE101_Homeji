@@ -753,7 +753,7 @@ export function MapChatbot({
       const reply = await sendChatbotMessage({ conversationId: request.conversationId, message: request.message, saveHistory: request.saveHistory,
         attachments: request.attachments, agentDraftId: request.agentDraftId, agentSessionId: request.agentSessionId, postingAgent: request.postingAgent, location: request.location, sessionMessages: request.sessionMessages,
         previousCriteria: request.previousCriteria, foodContext: request.foodContext, previousFoodCriteria: request.previousFoodCriteria, rentalContext: request.context ? { postId: request.context.postId, task: request.context.task } : undefined,
-        rentalSelection: request.selection ? { postIds: request.selection.postIds, task: request.selection.task, scenario: request.selection.scenario } : undefined }, pending.controller.signal, config?.recaptchaSiteKey)
+        rentalSelection: request.selection ? { postIds: request.selection.postIds, task: request.selection.task, scenario: request.selection.scenario } : undefined }, pending.controller.signal)
       if (activeRequest.current !== pending || pending.controller.signal.aborted) return
       setConversationId(request.saveHistory ? reply.conversationId : undefined)
       agentFlow.acceptReply(reply, request.postingAgent === true)

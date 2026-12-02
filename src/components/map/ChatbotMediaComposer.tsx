@@ -6,10 +6,9 @@ import { VoiceMessageRecorder } from './VoiceMessageRecorder'
 
 import { ChatbotMediaPreview } from './ChatbotMediaPreview'
 
-export function ChatbotMediaComposer({ attachments, disabled, recaptchaSiteKey, showPreview = true, onChange, onDictation, onError, onBusyChange, onRecordingChange }: {
+export function ChatbotMediaComposer({ attachments, disabled, showPreview = true, onChange, onDictation, onError, onBusyChange, onRecordingChange }: {
   attachments: ChatbotDraftAttachment[]
   disabled: boolean
-  recaptchaSiteKey?: string | null
   showPreview?: boolean
   onChange: (attachments: ChatbotDraftAttachment[]) => void
   onDictation: (text: string) => void
@@ -65,7 +64,7 @@ export function ChatbotMediaComposer({ attachments, disabled, recaptchaSiteKey, 
           await process(async signal => {
             const attachment = await prepareChatbotAttachment(blob, 'Bản ghi.wav')
             if (mode === 'dictation') {
-              const result = await transcribeChatbotAudio({ mimeType: attachment.mimeType, data: attachment.data }, signal, recaptchaSiteKey)
+              const result = await transcribeChatbotAudio({ mimeType: attachment.mimeType, data: attachment.data }, signal)
               if (!signal.aborted) onDictation(result.text)
             } else {
               const next = [...attachments, attachment]
