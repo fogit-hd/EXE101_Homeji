@@ -15,7 +15,7 @@ test('account overview shows saved data, optional roommate setup and edits the i
   await act(()=>root.render(React.createElement(MemoryRouter,null,React.createElement(ProfileOverview,{profile,verificationStatus:0,onEdit:s=>edits.push(s)}))));
   assert.match(document.body.textContent,/Tên đã lưu/); assert.match(document.body.textContent,/Tùy chọn/);assert.match(document.body.textContent,/Chưa thêm/);
   assert.equal(document.querySelectorAll('input,select,textarea').length,0);
-  const buttons=[...document.querySelectorAll('button')];await act(()=>buttons.find(b=>b.textContent.includes('Chỉnh sửa')).click());await act(()=>buttons.find(b=>b.textContent.includes('Thêm nhu cầu')).click());await act(()=>buttons.find(b=>b.textContent.includes('Đổi vai trò')).click());assert.deepEqual(edits,['basic','lifestyle','role']);
+  const buttons=[...document.querySelectorAll('button')];await act(()=>buttons.find(b=>b.textContent.includes('Chỉnh sửa')).click());await act(()=>buttons.find(b=>b.textContent.includes('Thêm nhu cầu')).click());assert.deepEqual(edits,['basic','lifestyle']);assert.equal(document.querySelector('#profile-role-heading'),null);
   assert.equal(document.querySelector('a[href="/referrals"]').textContent.includes('voucher'),true);
   assert.equal(document.body.textContent.includes('Xác minh chủ nhà'),false);
   await act(()=>root.render(React.createElement(MemoryRouter,null,React.createElement(ProfileOverview,{profile:{...profile,role:2},verificationStatus:0,onEdit:s=>edits.push(s)}))));

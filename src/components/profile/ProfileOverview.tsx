@@ -3,14 +3,14 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { UserProfile } from '../../api/types'
 import { LandlordVerificationStatus, UserRole } from '../../api/types'
-import { formatMonthlyRent, userRoleLabel, landlordVerificationLabel, sleepHabitLabel, petPreferenceLabel, smokingPreferenceLabel } from '../../lib/labels'
+import { formatMonthlyRent, landlordVerificationLabel, sleepHabitLabel, petPreferenceLabel, smokingPreferenceLabel } from '../../lib/labels'
 import './ProfileOverview.css'
 
 type Props = {
   contactEditor?: ReactNode
   profile: UserProfile
   verificationStatus: LandlordVerificationStatus
-  onEdit: (section: 'basic' | 'role' | 'lifestyle' | 'verify') => void
+  onEdit: (section: 'basic' | 'lifestyle' | 'verify') => void
 }
 function SectionIcon({ kind }: { kind: 'person' | 'home' | 'check' | 'gift' | 'star' }) {
   const paths = {
@@ -35,10 +35,6 @@ export function ProfileOverview({ profile, verificationStatus, onEdit, contactEd
           <div className="profile-facts__wide"><dt>Địa chỉ liên hệ</dt><dd className={!profile.contactAddress ? 'profile-facts__missing' : undefined}>{profile.contactAddress || 'Chưa thêm'}</dd></div>
           {profile.rentalNeed && <div className="profile-facts__wide"><dt>Nhu cầu thuê</dt><dd>{profile.rentalNeed}</dd></div>}
         </dl>
-      </section>
-      <section className="profile-information" aria-labelledby="profile-role-heading">
-        <header className="profile-information__heading"><div className="profile-information__title"><span className="profile-section-icon"><SectionIcon kind="person" /></span><h2 id="profile-role-heading">Vai trò</h2></div><button type="button" className="profile-edit-button" onClick={() => onEdit('role')}>Đổi vai trò</button></header>
-        <p>{userRoleLabel[profile.role]}</p>
       </section>
       <section className="profile-information profile-information--roommate" aria-labelledby="profile-roommate-heading">
         <header className="profile-information__heading"><div className="profile-information__title"><span className="profile-section-icon"><SectionIcon kind="home" /></span><h2 id="profile-roommate-heading">Nhu cầu ở ghép</h2></div><span className="profile-optional">Tùy chọn</span></header>

@@ -49,7 +49,7 @@ import './MarketplacePage.css'
 import './ProfilePage.css'
 import '../components/auth/ProfileSetupNotice.css'
 
-type ProfileTab = 'basic' | 'role' | 'lifestyle' | 'verify'
+type ProfileTab = 'basic' | 'lifestyle' | 'verify'
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_CONTENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -66,9 +66,9 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
   const [searchParams] = useSearchParams()
   const returnTo = profileReturnTo(searchParams.get('returnTo'))
   const [editing, setEditing] = useState(() => lifestyleOnly || searchParams.has('profileTab'))
-  const [tab, setTab] = useState<ProfileTab>(() => lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : searchParams.get('profileTab') === 'role' ? 'role' : 'basic')
+  const [tab, setTab] = useState<ProfileTab>(() => lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : 'basic')
   if (useChangedInputs([searchParams.get('profileTab')])) {
-    setTab(lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : searchParams.get('profileTab') === 'role' ? 'role' : 'basic')
+    setTab(lifestyleOnly || searchParams.get('profileTab') === 'lifestyle' ? 'lifestyle' : 'basic')
     if (searchParams.has('profileTab')) setEditing(true)
   }
   const [displayName, setDisplayName] = useState('')
@@ -78,7 +78,6 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
   const [contactAddress, setContactAddress] = useState('')
   const [rentalNeed, setRentalNeed] = useState('')
   const [avatarPath, setAvatarPath] = useState<string | null>(null)
-  const [role, setRole] = useState<UserRole>(UserRole.Renter)
   const [sleepHabit, setSleepHabit] = useState<SleepHabit>(SleepHabit.Unknown)
   const [petPreference, setPetPreference] = useState<PetPreference>(PetPreference.Unknown)
   const [smokingPreference, setSmokingPreference] = useState<SmokingPreference>(SmokingPreference.Unknown)
@@ -109,7 +108,6 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
     setContactAddress(profile.contactAddress ?? '')
     setRentalNeed(profile.rentalNeed ?? '')
     setAvatarPath(profile.avatarPath)
-    setRole(profile.role)
     setSleepHabit(profile.sleepHabit)
     setPetPreference(profile.petPreference)
     setSmokingPreference(profile.smokingPreference)
@@ -225,14 +223,14 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
     }
   }
 
-  const handleRoleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!profile || needsProfileSetup || savingRole) return
+  const handleRoleSave = async (nextRole: UserRole) => {
+    if (!profile || needsProfileSetup || editing || savingRole || savingProfile || savingLifestyle || verifyBusy || nextRole === profile.role) return
+    if (nextRole !== UserRole.Renter && nextRole !== UserRole.Landlord) return
     setSavingRole(true)
     setSaveError('')
     try {
       await updateMyLifestyle({
-        role,
+        role: nextRole,
         sleepHabit: profile.sleepHabit,
         petPreference: profile.petPreference,
         smokingPreference: profile.smokingPreference,
@@ -242,7 +240,7 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
       await refreshProfile()
       showToast('Đã lưu vai trò.', 'success')
     } catch (err) {
-      setSaveError(getErrorMessage(err, 'Chưa lưu được vai trò. Hãy thử lại.'))
+      showToast(getErrorMessage(err, 'Chưa lưu được vai trò. Hãy thử lại.'), 'error')
     } finally {
       setSavingRole(false)
     }
@@ -322,16 +320,27 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
             <small>{avatarBusy ? 'Đang tải…' : 'Đổi ảnh'}</small>
           </button>
           <input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e => void handleAvatarPick(e.target.files?.[0] ?? null)} />
-          <div><h1>{profile?.displayName || 'Chào bạn'}</h1><p><span>{userRoleLabel[profile?.role ?? UserRole.Renter]}</span>{profile?.isPremium ? <UserPremiumBadge /> : <span>Gói miễn phí</span>}</p></div>
+          <div><h1>{profile?.displayName || 'Chào bạn'}</h1><div className="profile-account-header__meta">
+            {profile && profile.role !== UserRole.Admin ? <ChoicePicker
+              className="profile-role-picker" aria-label="Đổi vai trò" value={profile.role}
+              disabled={editing || savingRole || savingProfile || savingLifestyle || verifyBusy || needsProfileSetup}
+              title={editing ? 'Quay lại tổng quan tài khoản để đổi vai trò' : 'Đổi vai trò'}
+              onChange={e => void handleRoleSave(Number(e.target.value) as UserRole)}>
+              <option value={UserRole.Renter}>{userRoleLabel[UserRole.Renter]}</option>
+              <option value={UserRole.Landlord}>{userRoleLabel[UserRole.Landlord]}</option>
+            </ChoicePicker> : <span>{userRoleLabel[profile?.role ?? UserRole.Renter]}</span>}
+            {profile?.isPremium ? <UserPremiumBadge /> : <span>Gói miễn phí</span>}
+            {savingRole ? <small role="status">Đang lưu vai trò…</small> : null}
+          </div></div>
         </div>
         <Link className="profile-account-header__home" to="/">← Về trang chủ</Link>
       </header>}
-      {!lifestyleOnly && !editing && !needsProfileSetup ? <ProfileOverview contactEditor={<PremiumContactEditor key={profile!.id} />} profile={profile!} verificationStatus={verifyStatus} onEdit={next => { setTab(next); setEditing(true); setSaveError('') }} /> : null}
+      {!lifestyleOnly && !editing && !needsProfileSetup ? <ProfileOverview contactEditor={<PremiumContactEditor key={profile!.id} />} profile={profile!} verificationStatus={verifyStatus} onEdit={next => { if (savingRole) return; setTab(next); setEditing(true); setSaveError('') }} /> : null}
       <div className="profile-workspace__content" hidden={!lifestyleOnly && !editing && !needsProfileSetup}>
       {!lifestyleOnly && <header className="profile-editor-heading">
         {!needsProfileSetup && <button type="button" className="profile-text-action" disabled={savingProfile || savingLifestyle || savingRole || verifyBusy} onClick={() => { setEditing(false); setSaveError('') }}>← Tổng quan tài khoản</button>}
-        <h2>{tab === 'basic' ? 'Thông tin cơ bản' : tab === 'role' ? 'Vai trò' : tab === 'lifestyle' ? 'Nhu cầu ở ghép' : 'Xác minh chủ nhà'}</h2>
-        <p>{tab === 'basic' ? 'Tên là thông tin cần lưu để bắt đầu. Bạn có thể bổ sung các mục khác sau.' : tab === 'role' ? 'Chọn vai trò phù hợp với cách bạn sử dụng Homeji.' : tab === 'lifestyle' ? 'Phần này tùy chọn, giúp tìm người ở ghép phù hợp với bạn.' : 'Gửi giấy tờ và theo dõi kết quả xét duyệt tại đây.'}</p>
+        <h2>{tab === 'basic' ? 'Thông tin cơ bản' : tab === 'lifestyle' ? 'Nhu cầu ở ghép' : 'Xác minh chủ nhà'}</h2>
+        <p>{tab === 'basic' ? 'Tên là thông tin cần lưu để bắt đầu. Bạn có thể bổ sung các mục khác sau.' : tab === 'lifestyle' ? 'Phần này tùy chọn, giúp tìm người ở ghép phù hợp với bạn.' : 'Gửi giấy tờ và theo dõi kết quả xét duyệt tại đây.'}</p>
       </header>}
       {needsProfileSetup ? <aside className="profile-setup-notice" role="status" data-glass-exclude>
         <div><strong>Bước tiếp theo: lưu thông tin tài khoản</strong><p>Nhập tên ở mục Thông tin cơ bản rồi chọn Lưu thông tin. Sau đó bạn có thể nạp tiền và thanh toán; không cần điền lối sống.</p></div>
@@ -345,7 +354,6 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
       {!lifestyleOnly && <nav className="tabs profile-editor-tabs" aria-label="Các mục hồ sơ">
         {([
           ['basic', 'Thông tin cơ bản'],
-          ['role', 'Vai trò'],
           ['lifestyle', 'Nhu cầu ở ghép'],
           ...(showVerifyTab ? [['verify', 'Xác minh chủ nhà']] : []),
         ] as [ProfileTab, string][]).map(([section, label]) => (
@@ -477,41 +485,6 @@ export function ProfilePage({ embedded = false, lifestyleOnly = false }: { embed
           <div className="profile-section__actions">
             <button type="submit" className="btn btn-primary" disabled={savingProfile}>
               {savingProfile ? 'Đang lưu…' : 'Lưu thông tin'}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      {tab === 'role' && !lifestyleOnly ? (
-        <form className="profile-section map-motion-fade-up" onSubmit={(e) => void handleRoleSave(e)}>
-          <header className="profile-section__head"><h3>Vai trò</h3><p>Người thuê tìm phòng và bạn ở ghép. Chủ nhà đăng tin và quản lý phòng cho thuê.</p></header>
-          <div className="form-group">
-            <span className="form-label">Vai trò</span>
-            <div className="profile-role-toggle" role="group" aria-label="Chọn vai trò">
-              <button
-                type="button"
-                className={`profile-role-toggle__btn${role === UserRole.Renter ? ' is-active' : ''}`}
-                disabled={savingRole}
-                aria-pressed={role === UserRole.Renter}
-                onClick={() => setRole(UserRole.Renter)}
-              >
-                {userRoleLabel[UserRole.Renter]}
-              </button>
-              <button
-                type="button"
-                className={`profile-role-toggle__btn${role === UserRole.Landlord ? ' is-active' : ''}`}
-                disabled={savingRole}
-                aria-pressed={role === UserRole.Landlord}
-                onClick={() => setRole(UserRole.Landlord)}
-              >
-                {userRoleLabel[UserRole.Landlord]}
-              </button>
-            </div>
-          </div>
-
-          <div className="profile-section__actions">
-            <button type="submit" className="btn btn-primary" disabled={savingRole || needsProfileSetup || !profile || role === profile.role}>
-              {savingRole ? 'Đang lưu…' : 'Lưu vai trò'}
             </button>
           </div>
         </form>

@@ -8,8 +8,8 @@
 .profile-account-avatar small { position:absolute; bottom:0; width:100%; font:500 var(--fs-xs)/20px var(--font-ui); background:rgb(0 0 0 / .6); color:#fff; }
 .profile-account-avatar:disabled { cursor:wait; opacity:.7; }
 .profile-account-header h1 { margin:0 0 8px; font-size:var(--fs-2xl); font-weight:700; line-height:1.25; letter-spacing:-.01em; overflow-wrap:anywhere; color:var(--text-heading); }
-.profile-account-header p { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; font-size:var(--fs-xs); line-height:1.6; color:var(--text-secondary); }
-.profile-account-header p span { padding:3px 10px; border:1px solid var(--border); border-radius:var(--radius-pill); background:var(--surface-muted); }
+.profile-account-header__meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; font-size:var(--fs-xs); line-height:1.6; color:var(--text-secondary); }
+.profile-account-header__meta > span:not(.choice-picker) { padding:3px 10px; border:1px solid var(--border); border-radius:var(--radius-pill); background:var(--surface-muted); }
 .profile-account-header__home { position:relative; color:var(--text-secondary); font-size:var(--fs-sm); text-decoration:none; white-space:nowrap; padding:10px 0; }
 .profile-overview { display:grid; gap:20px; }
 .profile-ready { display:flex; align-items:center; gap:12px; padding:0 4px 2px; }
@@ -79,8 +79,8 @@
  .profile-account-avatar { width:64px; height:64px; flex-basis:64px; font-size:var(--fs-heading); border-radius:var(--radius-2xl); }
  .profile-account-header h1 { font-size:var(--fs-heading); }
  .profile-account-header__home { align-self:flex-end; padding:0; font-size:var(--fs-xs); }
- .profile-account-header p { font-size:var(--fs-xs); gap:6px; }
- .profile-account-header p span { padding:2px 8px; }
+ .profile-account-header__meta { font-size:var(--fs-xs); gap:6px; }
+ .profile-account-header__meta > span:not(.choice-picker) { padding:2px 8px; }
  .profile-ready { align-items:flex-start; }
  .profile-ready p { display:grid; gap:2px; }
  .profile-ready p > span { font-size:var(--fs-xs); }
@@ -118,8 +118,8 @@
   #root .profile-account .profile-account-avatar { width: 80px; height: 80px; flex-basis: 80px; border: 0; border-radius: 50%; background: var(--grab-green); color: var(--on-brand); }
   #root .profile-account .profile-account-avatar small { line-height: 22px; background: rgb(0 0 0 / .55); }
   #root .profile-account .profile-account-header h1 { margin: 0 0 8px; font-size: var(--fs-heading); color: var(--text-heading); letter-spacing: 0; }
-  #root .profile-account .profile-account-header p { justify-content: center; font-size: var(--fs-xs); color: var(--text-secondary); }
-  #root .profile-account .profile-account-header p span { border-color: var(--border); background: var(--surface-muted); }
+  #root .profile-account .profile-account-header__meta { justify-content: center; font-size: var(--fs-xs); color: var(--text-secondary); }
+  #root .profile-account .profile-account-header__meta > span:not(.choice-picker) { border-color: var(--border); background: var(--surface-muted); }
   #root .profile-account .profile-account-header__home { display: none; }
   #root .profile-account .profile-account-header :is(button,a):focus-visible { outline-color: var(--focus-ring); }
   #root .profile-account .profile-section { padding: 16px; border-radius: var(--radius-lg); }
@@ -136,3 +136,12 @@
   #root .profile-account .profile-facts dd { margin: 0; font-size: var(--fs-md); line-height: 20px; color: var(--text-heading); }
 }
 @media (max-width: 767px) { #root .profile-account .profile-information__heading h2 { font-size: var(--fs-lg); line-height: 22px; } #root .profile-account .profile-information__title { min-width: 0; } }
+
+/* Keep role editing in the identity row, beside the subscription badge. */
+.profile-account-header__meta .choice-picker { width: auto; max-width: 100%; }
+#root .profile-account-header__meta .profile-role-picker {
+  display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 44px;
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface-muted); color: var(--text-secondary); font: inherit;
+}
+.profile-account-header__meta .profile-role-picker:disabled { cursor: wait; opacity: .65; }

@@ -283,38 +283,6 @@
   padding-top: 4px;
 }
 
-.profile-role-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.profile-role-toggle__btn {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-input);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--fs-md);
-  font-weight: 650;
-  cursor: pointer;
-  transition:
-    background 0.18s ease,
-    border-color 0.18s ease,
-    color 0.18s ease;
-}
-
-.profile-role-toggle__btn.is-active {
-  border-color: var(--control-border);
-  background: var(--brand-soft);
-  color: var(--maps-blue, var(--hj-accent));
-}
-
-.profile-role-toggle__btn:hover {
-  border-color: var(--control-border);
-}
-
 .profile-verify-status {
   display: flex;
   flex-direction: column;
