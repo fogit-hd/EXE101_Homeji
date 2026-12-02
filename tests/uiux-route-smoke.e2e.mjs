@@ -44,6 +44,7 @@ try {
      const rail=page.getByRole('tablist',{name:label,exact:true});
      await page.waitForFunction(label=>[...document.querySelectorAll('[role=tablist]')].find(e=>e.getAttribute('aria-label')===label)?.dataset.glassRenderer==='webgl-refraction',label,{timeout:15000});
      assert.equal(await rail.getAttribute('data-glass-renderer'),'webgl-refraction',label+' must render actual GPU glass');
+     assert.ok(await rail.getByRole('tab').evaluateAll(elements=>elements.every(element=>getComputedStyle(element).opacity==='1')),label+' must retain sharp native text above its optical background');
     }
    }
    assert.ok(!(await page.locator('body').innerText()).includes('Unexpected Application Error'),'Route must render: '+section)
