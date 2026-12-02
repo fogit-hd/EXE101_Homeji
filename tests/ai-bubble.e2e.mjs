@@ -38,7 +38,10 @@ try {
     await page.waitForTimeout(1600)
     const idle = await page.evaluate(() => window.aiDraws)
     await page.waitForTimeout(180)
-    assert.equal(await page.evaluate(() => window.aiDraws), idle, 'Resting bubble must stop drawing')
+    const ambientFrames = await page.evaluate(() => window.aiDraws) - idle
+    assert.ok(ambientFrames > 0 && ambientFrames <= 8, 'Visible idle gas must keep flowing within the 30 fps budget')
+    const ambientFirst = await page.locator('.showcase').screenshot(); await page.waitForTimeout(450)
+    assert.notDeepEqual(await page.locator('.showcase').screenshot(), ambientFirst, 'Gas pixels must move continuously without hover')
     const box = await trigger.boundingBox(), quiet = await page.locator('.showcase').screenshot()
     await trigger.hover(); await page.waitForTimeout(150)
     const energized = await page.locator('.showcase').screenshot()
@@ -60,7 +63,7 @@ try {
     assert.equal(await page.locator('.hj-ai-btn').count(), 0)
     assert.equal(await page.locator('filter[id^="ai-bubble-"]').count(), 0, 'Unmount must release optical filters')
     assert.deepEqual(errors, [])
-    results.push({ width, theme, webgl: true, visibleReaction: true, noLayoutShift: true, idleStops: true, offscreenStops: true, keyboard: true, contextLossFallback: true })
+    results.push({ width, theme, webgl: true, continuousGas: true, cappedFrameRate: true, visibleReaction: true, noLayoutShift: true, offscreenStops: true, keyboard: true, contextLossFallback: true })
     await page.close()
   }
   for (const preference of ['reducedMotion', 'forcedColors', 'noWebgl']) {

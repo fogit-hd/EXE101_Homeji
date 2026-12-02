@@ -8,7 +8,7 @@ import horizontal from '../ui/liquid-lens-map-stem-horizontal.png'
 
 const maps = { capsule: { circle, vertical, horizontal }, bead: { circle, vertical, horizontal } }
 
-/** Only the optical layer animates. Idle, hidden and offscreen buttons draw no frames. */
+/** Visible bubbles flow at 30 fps. Hidden/offscreen and reduced-motion views rest. */
 export function AiBubbleSurface({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null), defsRef = useRef<SVGDefsElement>(null)
   const controller = useRef<{ setActive: (active: boolean) => void } | null>(null)
@@ -20,26 +20,26 @@ export function AiBubbleSurface({ active }: { active: boolean }) {
     const opaque = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)')
     const bank = CSS.supports('backdrop-filter', 'url("#lens")') ? createGlassLensFilters(defs, maps, `ai-bubble-${id}-`) : null
     let renderer: ReturnType<typeof createAiBubbleRenderer> = null
-    let frame = 0, last = 0, until = 0, phase = 0, energy = 0, press = 0
+    let frame = 0, last = 0, phase = 0, energy = 0, press = 0
     let width = 0, height = 0, visible = false, hovered = false, focused = false, opened = false, pressed = false, unavailable = false, disposed = false
     let lens: string | null = null, light: [number, number] = [-.5, .8]
     const fallback = () => { delete button.dataset.aiGpu; button.dataset.aiGpuFallback = ''; unavailable = true }
     const schedule = () => { if (!disposed && !frame && visible && !document.hidden && !opaque.matches && !unavailable) frame = requestAnimationFrame(draw) }
-    const pulse = () => { until = performance.now() + (reduced.matches ? 0 : 1100); schedule() }
+    const pulse = () => schedule()
     function draw(now: number) {
       frame = 0
       if (!visible || document.hidden || opaque.matches || unavailable || !width || !height) return
-      // Small optical surfaces are capped at 30 fps while responding to input.
+      // Continuous gas is bounded to this small surface and capped at 30 fps.
       if (last && now - last < 32 && !reduced.matches) { schedule(); return }
       const dt = Math.min((now - (last || now - 32)) / 1000, .05); last = now
       const targetEnergy = opened ? .9 : hovered || focused ? .5 : 0, targetPress = pressed ? 1 : 0
       const blend = reduced.matches ? 1 : 1 - Math.exp(-dt * 15)
       energy += (targetEnergy - energy) * blend; press += (targetPress - press) * blend
-      if (!reduced.matches && now < until) phase += dt
+      if (!reduced.matches) phase += dt
       renderer ??= createAiBubbleRenderer(canvas!, fallback)
       if (!renderer?.draw(width, height, phase, energy, press, light, document.documentElement.dataset.theme === 'dark')) { fallback(); return }
       button!.dataset.aiGpu = ''; delete button!.dataset.aiGpuFallback
-      if (!reduced.matches && (now < until || Math.abs(targetEnergy - energy) > .001 || Math.abs(targetPress - press) > .001)) schedule()
+      if (!reduced.matches) schedule()
     }
     const measure = () => {
       width = button.offsetWidth; height = button.offsetHeight

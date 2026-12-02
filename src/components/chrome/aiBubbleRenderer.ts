@@ -7,6 +7,16 @@ uniform vec2 resolution,size,light;
 uniform float time,energy,press,dark;
 out vec4 pixel;
 float sdf(vec2 p){float r=min(size.x,size.y)*.5;vec2 q=abs(p)-size*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(cell),hash(cell+vec2(1.,0.)),f.x),mix(hash(cell+vec2(0.,1.)),hash(cell+vec2(1.,1.)),f.x),f.y);
+}
+float cloud(vec2 p){
+  float density=0.,weight=.57;
+  for(int i=0;i<3;i++){density+=noise(p)*weight;p=mat2(1.6,-1.2,1.2,1.6)*p+3.7;weight*=.48;}
+  return density;
+}
 vec3 spectrum(float t){
   vec3 color=vec3(0.);float total=0.;
   for(int i=0;i<5;i++){
@@ -19,9 +29,9 @@ vec3 spectrum(float t){
 }
 void main(){
   vec2 p=(gl_FragCoord.xy/resolution-.5)*(size+28.);
-  float breathe=energy*.008*sin(time*2.1);
+  float breathe=(.004+energy*.008)*sin(time*1.4);
   p/=vec2(1.+press*.028+breathe,1.-press*.055-breathe);
-  p.y+=sin(p.x/max(size.x,1.)*6.+time*1.3)*energy*.35;
+  p.y+=sin(p.x/max(size.x,1.)*6.+time*1.3)*(.12+energy*.35);
   float d=sdf(p),aa=max(fwidth(d),.35);
   vec2 n=normalize(vec2(sdf(p+vec2(.3,0.))-sdf(p-vec2(.3,0.)),sdf(p+vec2(0.,.3))-sdf(p-vec2(0.,.3)))+vec2(.00001));
   float angle=atan(n.y,n.x);
@@ -41,11 +51,19 @@ void main(){
   float pool=.45+.55*pow(.5+.5*sin(flow*1.7+time*.35),2.);
   float internal=exp(-pow((d+7.)/5.,2.))*(.065+energy*.11)*pool;
   float colorAlpha=rim*.16+shoulder*(.34+energy*.25)*pool+internal;
+  // Domain-warped density advects broad vapor wisps through the clear volume.
+  // Foreground glyphs remain native DOM above this GPU layer.
+  vec2 volume=p/max(size.y,1.)*2.2;
+  vec2 drift=vec2(time*.17,-time*.12);
+  vec2 curl=vec2(cloud(volume+drift),cloud(volume-drift+vec2(8.3,2.1)))-.45;
+  float vapor=cloud(volume+curl*2.4+drift);
+  float gasAlpha=smoothstep(.28,.75,vapor)*(.22+energy*.09)*smoothstep(0.,5.,-d);
+  vec3 gasColor=spectrum(vapor*5.8+volume.x*.8+time*.28);
   float reflection=caustic*.55+counter*.35+rim*(.13+.12*max(0.,n.y));
   float clearAlpha=.035;
-  float alpha=clamp(clearAlpha+colorAlpha+reflection,0.,.9);
+  float alpha=clamp(clearAlpha+colorAlpha+reflection+gasAlpha,0.,.9);
   vec3 tint=mix(vec3(.97,.99,1.),vec3(.12,.18,.28),dark);
-  vec3 color=(tint*clearAlpha+hue*colorAlpha+vec3(1.)*reflection)/max(alpha,.001);
+  vec3 color=(tint*clearAlpha+hue*colorAlpha+gasColor*gasAlpha+vec3(1.)*reflection)/max(alpha,.001);
   pixel=vec4(color,alpha*(1.-smoothstep(-aa*.5,aa*.5,d)));
 }`
 
