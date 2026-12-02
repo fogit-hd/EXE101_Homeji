@@ -20,6 +20,12 @@ html:root body :is([data-glass-surface],[data-glass-registered-lens]):not(.hj-he
   -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;
   backdrop-filter: blur(18px) saturate(1.4) !important;
 }
+/* Reading layers need their own opaque paper; underlying labels must not bleed through. */
+html:root body [data-glass-surface]:not(:is(.hj-header,.mobile-tabbar,.gmaps-nav-rail,.gmaps-nav-drawer,.rental-map__controls)) {
+  background: var(--surface) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 /* :not(.hj-header) only matches the specificity of the fill rule above, so the lens tint wins. */
 html:root body [data-glass-registered-lens]:not(.hj-header) {
   background: var(--surface) !important;

@@ -1,4 +1,4 @@
-import { GLASS_CONTENT_CONTROLS } from './glassControlScope'
+import { GLASS_CONTENT_CONTROLS, GLASS_FLOATING_SURFACES } from './glassControlScope'
 import type { ButtonGlassPaint } from './buttonGlassRenderer'
 
 export const BUTTON_GLASS_CANDIDATES = 'button,a.btn,a.liquid-action,a[class*="__cta"],a[class*="__btn"],a[class*="__action"]'
@@ -6,8 +6,9 @@ const exclusions = '.gm-style,gmp-map,[data-glass-webgl],[data-glass-exclude],.a
 
 export function supportsButtonGlass(element: HTMLElement) {
   return element.matches(BUTTON_GLASS_CANDIDATES) && !element.closest(exclusions)
-    && !element.matches(`${GLASS_CONTENT_CONTROLS},:disabled,[aria-disabled="true"],[hidden]`)
-    && !element.querySelector('h1,h2,h3,h4,p,article,section,table,img,canvas:not(.button-glass__surface)')
+    && !element.closest(`${GLASS_FLOATING_SURFACES},[role="menu"],[role="tablist"]`)
+    && !element.matches(`${GLASS_CONTENT_CONTROLS},.chat-profile-link,.m-chip,:disabled,[aria-disabled="true"],[hidden]`)
+    && !element.querySelector('h1,h2,h3,h4,p,article,section,table,img,strong,small,br,input,textarea,select,canvas:not(.button-glass__surface)')
     && (element.textContent?.trim().length ?? 0) <= 120
 }
 
@@ -62,10 +63,11 @@ export function createButtonPaintReader() {
       const defaultFill = color(style.getPropertyValue(name))
       return defaultFill[3] > 0 && own.every((value, index) => Math.abs(value - defaultFill[index]) < .015)
     })
-    const tint = matchesDefault ? scene : mix(own, scene)
-    // Neutral glass transmits the scene; colored actions retain their meaning.
+    const neutral = Math.max(...own.slice(0, 3)) - Math.min(...own.slice(0, 3)) < .12
+    const tint = matchesDefault || neutral ? scene : mix(own, scene)
+    // Keep background text from showing through the label, including over maps and images.
     const chroma = Math.max(...tint) - Math.min(...tint)
-    const opacity = !matchesDefault && own[3] > .05 && chroma > .12 ? .88 : .045
+    const opacity = !matchesDefault && own[3] > .05 && chroma > .12 ? .98 : .96
     const face = mix([...tint, opacity], scene)
     const declaredInk = color(style.color)
     const effectiveInk = mix(declaredInk, face)

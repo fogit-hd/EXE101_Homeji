@@ -3,9 +3,9 @@
 /* Shared optical material. Local SVG refraction is a progressive enhancement;
    transparency, edge lighting and readable foregrounds do not depend on it. */
 :root {
-  --glass-tint: color-mix(in srgb, var(--surface) 80%, transparent);
+  --glass-tint: color-mix(in srgb, var(--surface) 94%, transparent);
   --glass-border: color-mix(in srgb, var(--text-secondary) 14%, transparent);
-  --glass-panel: color-mix(in srgb, var(--surface) 86%, transparent);
+  --glass-panel: color-mix(in srgb, var(--surface) 96%, transparent);
   --glass-edge: color-mix(in srgb, var(--color-white) 70%, transparent);
   --glass-shadow: color-mix(in srgb, var(--text-heading) 12%, transparent);
   --glass-ink: var(--text-heading);
@@ -18,9 +18,9 @@
   :root { --glass-spring: linear(0, .23 12%, .65 28%, .91 44%, 1.035 60%, .99 80%, 1); }
 }
 html[data-theme='dark'] {
-  --glass-tint: color-mix(in srgb, var(--surface) 84%, transparent);
+  --glass-tint: color-mix(in srgb, var(--surface) 94%, transparent);
   --glass-border: color-mix(in srgb, var(--text-heading) 14%, transparent);
-  --glass-panel: color-mix(in srgb, var(--surface) 88%, transparent);
+  --glass-panel: color-mix(in srgb, var(--surface) 96%, transparent);
   --glass-edge: color-mix(in srgb, var(--text-heading) 18%, transparent);
   --glass-shadow: color-mix(in srgb, var(--color-black) 40%, transparent);
   --glass-ink: var(--text-heading);
@@ -29,8 +29,8 @@ html[data-theme='dark'] {
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme='light']) {
-    --glass-tint: color-mix(in srgb, var(--surface) 84%, transparent); --glass-border: color-mix(in srgb, var(--text-heading) 14%, transparent);
-    --glass-panel: color-mix(in srgb, var(--surface) 88%, transparent); --glass-edge: color-mix(in srgb, var(--text-heading) 18%, transparent);
+    --glass-tint: color-mix(in srgb, var(--surface) 94%, transparent); --glass-border: color-mix(in srgb, var(--text-heading) 14%, transparent);
+    --glass-panel: color-mix(in srgb, var(--surface) 96%, transparent); --glass-edge: color-mix(in srgb, var(--text-heading) 18%, transparent);
     --glass-shadow: color-mix(in srgb, var(--color-black) 40%, transparent); --glass-ink: var(--text-heading);
     --glass-action: color-mix(in srgb, var(--action-primary) 14%, transparent); --glass-danger: color-mix(in srgb, var(--error-soft) 80%, transparent); --glass-danger-ink: var(--error);
   }

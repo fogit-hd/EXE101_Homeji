@@ -6,7 +6,7 @@
   --glass-density-opacity: calc(0.15 + var(--glass-density) * 0.78);
   --glass-panel-dynamic: var(--glass-panel);
   --glass-tint-dynamic: var(--glass-tint);
-  --glass-clear-fill: color-mix(in srgb, rgb(255 255 255 / calc(0.01 + var(--glass-density) * 0.045)) 100%, transparent);
+  --glass-clear-fill: color-mix(in srgb, var(--surface) 94%, transparent);
   --glass-clear-edge: color-mix(in srgb, rgb(255 255 255 / calc(0.45 + var(--glass-density) * 0.45)) 100%, transparent);
   --glass-clear-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 24px var(--glass-shadow);
   --glass-scene-blur: calc(0.35px + var(--glass-density) * 0.6px);
@@ -17,6 +17,6 @@
 html[data-theme='dark'] {
   --glass-panel-dynamic: var(--glass-panel);
   --glass-tint-dynamic: var(--glass-tint);
-  --glass-clear-fill: color-mix(in srgb, rgb(31 25 20 / calc(0.02 + var(--glass-density) * 0.05)) 100%, transparent);
+  --glass-clear-fill: color-mix(in srgb, var(--surface) 94%, transparent);
   --glass-clear-edge: color-mix(in srgb, rgb(255 240 220 / calc(0.3 + var(--glass-density) * 0.4)) 100%, transparent);
 }
