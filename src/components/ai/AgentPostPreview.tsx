@@ -50,7 +50,7 @@ export function AgentPostPreview({ draft, active, sharedLocation, onFinished }: 
   if (room && draft.images.length < 3) missing.push('ít nhất 3 ảnh thật (gửi bổ sung trong chat)')
   type NumberField = 'deposit' | 'area' | 'maxOccupants' | 'availableSlots' | 'minimumLeaseMonths' | 'passFee' | 'availableQuantity' | 'preparationMinutes'
   function numberField(key: NumberField, label: string) { return <label>{label}<input type="number" min="0" step={key === 'area' ? 'any' : '1'} value={details[key] ?? ''} onChange={e => setDetails({ ...details, [key]: e.target.value === '' ? null : Number(e.target.value) })} /></label> }
-  function moneyField(key: 'deposit' | 'passFee', label: string) { return <label>{label}<MoneyInput value={details[key] == null ? '' : String(details[key])} onValueChange={value => setDetails({ ...details, [key]: value === '' ? null : Number(value) })} /></label> }
+  function moneyField(key: 'deposit' | 'passFee' | 'electricityPrice' | 'waterPrice' | 'internetPrice', label: string) { return <label>{label}<MoneyInput value={details[key] == null ? '' : String(details[key])} onValueChange={value => setDetails({ ...details, [key]: value === '' ? null : Number(value) })} /></label> }
   if (status === 'published') return <section className="agent-post-preview" aria-label="Kết quả đăng bài"><strong>{room ? 'Đã gửi tin phòng để kiểm duyệt' : wanted ? 'Đã đăng tin tìm trọ' : 'Đã đăng lên Chợ Homeji'}</strong><a href={postHref}>Xem bài vừa đăng</a></section>
   if (status === 'cancelled') return <p role="status">Đã hủy bản nháp. Chưa đăng bài.</p>
   return <section className="agent-post-preview" aria-label="Xác nhận bài đăng AI">
@@ -64,11 +64,13 @@ export function AgentPostPreview({ draft, active, sharedLocation, onFinished }: 
       {!room && !wanted && !food ? <div className="agent-post-preview__pair"><label>Tình trạng<input value={details.condition} maxLength={80} onChange={e => setDetails({ ...details, condition: e.target.value })} /></label><label>Danh mục<input value={details.category} maxLength={80} onChange={e => setDetails({ ...details, category: e.target.value })} /></label></div> : null}
       {room ? <>
         <div className="agent-post-preview__pair">{moneyField('deposit', 'Tiền cọc (đ)')}{numberField('area', 'Diện tích (m²)')}</div>
+        <div className="agent-post-preview__pair">{moneyField('electricityPrice', 'Tiền điện (đ/kWh)')}{moneyField('waterPrice', 'Tiền nước (đ/m³)')}</div>
+        {moneyField('internetPrice', 'Internet (đ/phòng/tháng)')}
         <div className="agent-post-preview__pair">{numberField('maxOccupants', 'Số người tối đa')}{numberField('availableSlots', 'Số chỗ còn trống')}</div>
         {numberField('minimumLeaseMonths', 'Thuê tối thiểu (tháng) · tùy chọn')}
         <label>Nội quy<textarea value={details.houseRules ?? ''} maxLength={1000} onChange={e => setDetails({ ...details, houseRules: e.target.value })} /></label>
       </> : null}
-      {room || wanted ? <div className="agent-post-preview__amenities" role="group" aria-label="Tiện ích">{AMENITY_OPTIONS.map(option => <label key={option}><input type="checkbox" checked={details.amenities?.includes(option) ?? false} onChange={event => setDetails({ ...details, amenities: event.target.checked ? [...(details.amenities ?? []), option] : (details.amenities ?? []).filter(code => code !== option) })} />{amenityLabel(option)}</label>)}</div> : null}
+      {room || wanted ? <div className="agent-post-preview__amenities" role="group" aria-label="Tiện ích">{[...AMENITY_OPTIONS, 'FREE_TIME'].map(option => <label key={option}><input type="checkbox" checked={details.amenities?.includes(option) ?? false} onChange={event => setDetails({ ...details, amenities: event.target.checked ? [...(details.amenities ?? []), option] : (details.amenities ?? []).filter(code => code !== option) })} />{amenityLabel(option)}</label>)}</div> : null}
       {wanted ? numberField('maxOccupants', 'Số người muốn thuê') : null}
       {room || wanted ? <label>Ngày dự kiến nhận phòng<input type="date" value={details.availableFrom ?? ''} onChange={e => setDetails({ ...details, availableFrom: e.target.value || null })} /></label> : null}
       {kind === 'roomTransfer' ? <>

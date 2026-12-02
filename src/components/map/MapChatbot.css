@@ -1085,7 +1085,7 @@ html:root #root .homeji-assistant .homeji-assistant__window.is-sheet:not(.is-exp
 .homeji-assistant .is-sheet .homeji-assistant__composer-area { padding-bottom: calc(10px + var(--safe-bottom)); }
 
 /* Size the controls themselves so neighbouring hit areas cannot overlap. */
-html:root body #root .homeji-assistant :is(button, summary, input:not([type='file'])) { min-width: 44px; min-height: 44px; }
+html:root body #root .homeji-assistant :is(button, summary, input:not([type='file']):not([type='checkbox']):not([type='radio'])) { min-width: 44px; min-height: 44px; }
 html:root body #root .homeji-assistant .map-chatbot__form textarea { min-height: 44px; }
 html:root body #root .homeji-assistant :is(button, summary, textarea, a, input):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
