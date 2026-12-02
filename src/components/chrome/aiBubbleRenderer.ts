@@ -11,7 +11,7 @@ vec3 spectrum(float t){
   vec3 color=vec3(0.);float total=0.;
   for(int i=0;i<5;i++){
     float a=float(i)*1.256637;
-    float weight=exp(2.6*cos(t-a));
+    float weight=exp(1.8*cos(t-a));
     vec3 hue=i==0?vec3(.16,.48,1.):i==1?vec3(.1,.87,1.):i==2?vec3(.62,.28,1.):i==3?vec3(1.,.2,.68):vec3(1.,.58,.3);
     color+=hue*weight;total+=weight;
   }
@@ -19,22 +19,31 @@ vec3 spectrum(float t){
 }
 void main(){
   vec2 p=(gl_FragCoord.xy/resolution-.5)*(size+28.);
-  p/=vec2(1.+press*.022,1.-press*.045);
+  float breathe=energy*.008*sin(time*2.1);
+  p/=vec2(1.+press*.028+breathe,1.-press*.055-breathe);
+  p.y+=sin(p.x/max(size.x,1.)*6.+time*1.3)*energy*.35;
   float d=sdf(p),aa=max(fwidth(d),.35);
   vec2 n=normalize(vec2(sdf(p+vec2(.3,0.))-sdf(p-vec2(.3,0.)),sdf(p+vec2(0.,.3))-sdf(p-vec2(0.,.3)))+vec2(.00001));
   float angle=atan(n.y,n.x);
-  float flow=angle+time*.55+.35*sin(angle*3.-time*.8);
+  float flow=angle+time*.38+.55*sin(angle*2.-time*.65);
   vec3 hue=spectrum(flow);
-  float halo=exp(-pow(max(d,0.)/4.8,2.))*(.09+energy*.14)*smoothstep(-.5,1.,d);
-  if(d>aa){pixel=vec4(hue,halo);return;}
-  float rim=exp(-pow((d+1.)/1.25,2.));
-  float shoulder=exp(-pow((d+4.)/3.,2.));
-  float caustic=pow(max(0.,dot(n,normalize(light))),8.)*exp(-pow((d+1.9)/1.8,2.));
-  float counter=pow(max(0.,dot(n,normalize(-light))),10.)*rim*.35;
-  float reflection=(caustic+counter)*(.42+energy*.18);
-  float colorAlpha=rim*(.7+energy*.18)+shoulder*(.11+energy*.12);
-  float clearAlpha=.025;
-  float alpha=clamp(clearAlpha+colorAlpha+reflection,0.,.96);
+  float halo=exp(-pow(max(d,0.)/5.4,2.))*(.035+energy*.085)*smoothstep(-.5,1.,d);
+  if(d>aa){
+    float shadow=exp(-pow(max(sdf(p+vec2(0.,2.)),0.)/3.2,2.))*.085;
+    pixel=vec4(hue*halo/max(halo+shadow,.001),halo+shadow);return;
+  }
+  // A narrow neutral highlight defines the shell. Color pools through its
+  // thickness in broad lobes instead of tracing a uniform neon outline.
+  float rim=exp(-pow((d+.65)/.7,2.));
+  float shoulder=exp(-pow((d+4.2)/3.5,2.));
+  float caustic=pow(max(0.,dot(n,normalize(light))),10.)*exp(-pow((d+1.4)/1.3,2.));
+  float counter=pow(max(0.,dot(n,normalize(-light))),12.)*rim*.25;
+  float pool=.45+.55*pow(.5+.5*sin(flow*1.7+time*.35),2.);
+  float internal=exp(-pow((d+7.)/5.,2.))*(.065+energy*.11)*pool;
+  float colorAlpha=rim*.16+shoulder*(.34+energy*.25)*pool+internal;
+  float reflection=caustic*.55+counter*.35+rim*(.13+.12*max(0.,n.y));
+  float clearAlpha=.035;
+  float alpha=clamp(clearAlpha+colorAlpha+reflection,0.,.9);
   vec3 tint=mix(vec3(.97,.99,1.),vec3(.12,.18,.28),dark);
   vec3 color=(tint*clearAlpha+hue*colorAlpha+vec3(1.)*reflection)/max(alpha,.001);
   pixel=vec4(color,alpha*(1.-smoothstep(-aa*.5,aa*.5,d)));
