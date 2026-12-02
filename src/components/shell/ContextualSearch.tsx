@@ -101,7 +101,9 @@ function SearchField({ autoFocus = false, inline = false, onClose }: { autoFocus
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const locationSearch = context === 'map' || context === 'housing'
-  const searchPlaceholder = useStreetSearchPlaceholder(locationSearch && !focused && !query.trim(), placeholder)
+  // Room-finding contexts type street hints; marketplace, food and roommate keep their own wording.
+  const roomSearch = locationSearch || context === 'global'
+  const searchPlaceholder = useStreetSearchPlaceholder(roomSearch && !focused && !query.trim(), inline ? placeholder : 'tìm kiếm')
 
   const dismiss = () => {
     setOpen(false)
@@ -130,7 +132,7 @@ function SearchField({ autoFocus = false, inline = false, onClose }: { autoFocus
             className="hj-search__input"
             aria-keyshortcuts="/"
             value={query}
-            placeholder={inline ? searchPlaceholder : 'tìm kiếm'}
+            placeholder={searchPlaceholder}
             onChange={(event) => {
               setQuery(event.target.value)
               setOpen(true)

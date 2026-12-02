@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 export const STREET_SEARCH_EXAMPLES = [
   'Tìm phòng gần Lê Văn Việt',
+  'Tìm phòng gần Nguyễn Văn Tăng',
   'Căn hộ gần Đỗ Xuân Hợp',
   'Tìm trọ gần Võ Văn Ngân',
   'Phòng thuê gần Nguyễn Duy Trinh',
@@ -9,17 +10,20 @@ export const STREET_SEARCH_EXAMPLES = [
   'Căn hộ gần Lã Xuân Oai',
 ] as const
 
-/** Animate hints only; the user's query and accessible label remain unchanged. */
+/**
+ * Typewriter hints for the search field. Only the placeholder changes: the user's query and the
+ * accessible label stay put. Changing text is not spatial motion, so it keeps running under
+ * reduced-motion preferences; it pauses while the tab is hidden.
+ */
 export function useStreetSearchPlaceholder(enabled: boolean, fallback: string) {
   const [text, setText] = useState('')
   useEffect(() => {
     if (!enabled) return
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let timer: ReturnType<typeof setTimeout> | undefined
     let phraseIndex = 0, characterIndex = 0, deleting = false
     let disposed = false
     const tick = () => {
-      if (disposed || document.hidden || motion.matches) return
+      if (disposed || document.hidden) return
       const phrase = STREET_SEARCH_EXAMPLES[phraseIndex]
       characterIndex += deleting ? -1 : 1
       setText(phrase.slice(0, characterIndex))
@@ -30,13 +34,12 @@ export function useStreetSearchPlaceholder(enabled: boolean, fallback: string) {
     const restart = () => {
       clearTimeout(timer)
       phraseIndex = 0; characterIndex = 0; deleting = false
-      setText(motion.matches ? STREET_SEARCH_EXAMPLES[0] : '')
-      if (!document.hidden && !motion.matches) timer = setTimeout(tick, 350)
+      setText('')
+      if (!document.hidden) timer = setTimeout(tick, 350)
     }
     restart()
     document.addEventListener('visibilitychange', restart)
-    motion.addEventListener('change', restart)
-    return () => { disposed = true; clearTimeout(timer); document.removeEventListener('visibilitychange', restart); motion.removeEventListener('change', restart) }
+    return () => { disposed = true; clearTimeout(timer); document.removeEventListener('visibilitychange', restart) }
   }, [enabled])
   return enabled ? text || fallback : fallback
 }
