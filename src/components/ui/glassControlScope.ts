@@ -18,5 +18,5 @@ export function glassControlKind(element: Element): GlassControlKind {
   return 'skip'
 }
 
-// Retained for the inactive WebGL button renderer. Never used for registration.
+// Content rows, vendor controls and dedicated tab lenses keep their own paint.
 export const GLASS_CONTENT_CONTROLS = '.pay-table__row,.map-explore-card,.map-listing-card,.marketplace-card__main,.food-card__media,.food-card__main,.food-kitchen-row,.food-kitchen-card,.marketplace-seller-card,.hj-account__item,.hj-mega__link,[role="menuitem"],[role="option"],.schedule-dt__day,[class*="__card"],[class*="__hit"],[class*="__photo"],[class*="__thumbnail"],[class*="__image"],[class*="__person"],[role="tab"],.food-rail,.food-qty,.food-qty__btn,.food-rail__locate,.food-rail__checkout,.food-rail__clear,.food-rail__remove,.food-cart-fab,.food-cart-sheet'

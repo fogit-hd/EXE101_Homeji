@@ -17,12 +17,12 @@ try{
   await page.waitForTimeout(150)
   assert.equal(await first.locator('canvas').count(),1)
   assert.equal(await first.getAttribute('data-glass-control'),null,'SVG optics must not stack with WebGL')
-  assert.equal(await page.getByRole('button',{name:'Trên nền nhiều màu'}).getAttribute('data-glass-button-ready'),null,'Unknown scenery must keep authored paint');
+  assert.notEqual(await page.getByRole('button',{name:'Trên nền nhiều màu'}).getAttribute('data-glass-button-ready'),null,'The optical compositor must transmit actual colored scenery');
   const paints=await page.locator('[data-glass-button-ready]').evaluateAll(elements=>elements.map(e=>{
    const s=getComputedStyle(e);return {label:e.textContent,ink:s.color,base:s.getPropertyValue('--button-glass-base'),filter:s.filter,backdrop:s.backdropFilter,canvasZ:getComputedStyle(e.querySelector('canvas')).zIndex,pointer:getComputedStyle(e.querySelector('canvas')).pointerEvents}
   }))
   const luminance=c=>c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0)
-  for(const paint of paints){const a=luminance(paint.ink.match(/[\d.]+/g).slice(0,3).map(Number)),b=luminance(paint.base.match(/[\d.]+/g).slice(0,3).map(Number));assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.45,JSON.stringify(paint));assert.equal(paint.filter,'none');assert.equal(paint.backdrop,'none');assert.equal(paint.canvasZ,'-1');assert.equal(paint.pointer,'none')}
+  for(const paint of paints){const a=luminance(paint.ink.match(/[\d.]+/g).slice(0,3).map(Number)),b=luminance(paint.base.match(/[\d.]+/g).slice(0,3).map(Number));assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.45,JSON.stringify(paint));assert.equal(paint.filter,'none');assert.ok(paint.backdrop.includes('url('),'Only the real backdrop enters the lens');assert.equal(paint.canvasZ,'-1');assert.equal(paint.pointer,'none')}
   await first.click();await page.getByText('1 lần bấm',{exact:true}).waitFor();await first.press('Enter');await page.getByText('2 lần bấm',{exact:true}).waitFor()
   assert.equal(await page.getByRole('button',{name:'Đang xử lý…'}).locator('canvas').count(),0)
   assert.equal(await page.getByRole('button',{name:'Giữ thiết kế riêng'}).locator('canvas').count(),0)
@@ -32,13 +32,13 @@ try{
   await first.evaluate(e=>{e.textContent='Xem phòng & liên hệ'})
   await first.locator('canvas').waitFor()
   await first.evaluate(e=>{e.style.backgroundColor='#2461ac';e.style.color='#fff'})
-  await page.waitForFunction(()=>document.querySelector('button.demo-btn')?.style.getPropertyValue('--button-glass-base')==='rgb(36 97 172)')
+  await page.waitForFunction(()=>{const value=document.querySelector('button.demo-btn')?.style.getPropertyValue('--button-glass-base');return value&&Number(value.match(/[\d.]+/g)[2])>150&&Number(value.match(/[\d.]+/g)[0])<100})
   await first.evaluate(e=>{e.style.removeProperty('background-color');e.style.removeProperty('color')})
   await page.waitForTimeout(100)
   const geometry=await page.locator('[data-glass-button-ready]').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect(),c=e.querySelector('canvas').getBoundingClientRect();return{width:b.width,height:b.height,canvasWidth:c.width,canvasHeight:c.height,delta:Math.abs(c.left-(b.left-12))}}))
   for(const g of geometry){assert.ok(g.canvasWidth<=g.width+25&&g.canvasHeight<=g.height+25&&g.delta<=2,'Canvas must remain attached to its button and never cover content')}
-  const centerColors=await page.locator('[data-glass-button-ready]').evaluateAll(es=>es.map(e=>{const c=e.querySelector('canvas'),s=getComputedStyle(e),rgba=[...c.getContext('2d').getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data];return{ink:s.color.match(/[\d.]+/g).slice(0,3).map(Number),rgba}}))
-  for(const {ink,rgba}of centerColors){const a=luminance(ink),b=luminance(rgba.slice(0,3));assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,'Actual shader crown must preserve readable label contrast')}
+  const centerColors=await page.locator('[data-glass-button-ready][data-glass-button-scene=solid]').evaluateAll(es=>es.map(e=>{const c=e.querySelector('canvas'),s=getComputedStyle(e),rgba=[...c.getContext('2d').getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data],scene=getComputedStyle(e.parentElement).backgroundColor.match(/[\d.]+/g).slice(0,3).map(Number);return{ink:s.color.match(/[\d.]+/g).slice(0,3).map(Number),rgba,scene,semantic:e.matches('.primary,.danger')}}))
+  for(const {ink,rgba,scene,semantic}of centerColors){const alpha=rgba[3]/255;assert.ok(semantic?alpha>.8&&alpha<.95:alpha>.02&&alpha<.1,'GPU crown must transmit the backdrop while retaining semantic tint');const composite=rgba.slice(0,3).map((v,i)=>v*alpha+scene[i]*(1-alpha));const a=luminance(ink),b=luminance(composite);assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,'Composited shader crown must preserve readable label contrast')}
   const island=await page.locator('.white-action').evaluate(e=>getComputedStyle(e).getPropertyValue('--button-glass-base'))
   assert.ok(island.match(/[\d.]+/g).slice(0,3).every(v=>Number(v)>230),'Neutral controls on white paper must not become black in dark mode')
   await page.screenshot({path:out+'/'+theme+'-'+width+'.png'})
@@ -49,5 +49,7 @@ try{
   assert.deepEqual(errors,[]);results.push({width,theme,painted:paints.length,contexts,contrastPass:true,portal:true,keyboard:true,contextLossFallback:true});await page.close()
  }
  const fallback=await browser.newPage();await fallback.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){return kind==='webgl2'?null:get.call(this,kind,...args)}});await fallback.goto(base+'/'+out+'/index.html?theme=dark');await fallback.waitForFunction(()=>document.querySelector('[data-glass-button-fallback]'));await fallback.getByRole('button',{name:'Xem phòng & liên hệ'}).click();await fallback.getByText('1 lần bấm',{exact:true}).waitFor();assert.equal(await fallback.locator('[data-glass-button-ready]').count(),0);const neutral=await fallback.locator('.white-action').evaluate(e=>getComputedStyle(e).backgroundColor);assert.ok(neutral.match(/[\d.]+/g).slice(0,3).every(v=>Number(v)>230));await fallback.close();
- console.log(JSON.stringify(results,null,2))
+ const reduced=await browser.newPage({reducedMotion:'reduce'});await reduced.addInitScript(()=>{window.buttonDraws=0;const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){const context=get.call(this,kind,...args);if(kind==='webgl2'&&context){const draw=context.drawArrays.bind(context);context.drawArrays=(...args)=>{window.buttonDraws++;return draw(...args)}}return context}});await reduced.goto(base+'/'+out+'/index.html');await reduced.waitForFunction(()=>document.querySelector('[data-glass-button-ready]'));await reduced.waitForTimeout(300);const beforeReduced=await reduced.evaluate(()=>window.buttonDraws);await reduced.getByRole('button',{name:'Xem phòng & liên hệ'}).hover();await reduced.waitForTimeout(250);assert.equal(await reduced.evaluate(()=>window.buttonDraws),beforeReduced,'Reduced motion must not animate the optical shell on hover');await reduced.getByRole('button',{name:'Xem phòng & liên hệ'}).click();await reduced.getByText('1 lần bấm',{exact:true}).waitFor();await reduced.close();
+ const highContrast=await browser.newPage({forcedColors:'active'});await highContrast.goto(base+'/'+out+'/index.html');await highContrast.getByRole('button',{name:'Xem phòng & liên hệ'}).click();await highContrast.getByText('1 lần bấm',{exact:true}).waitFor();assert.equal(await highContrast.locator('[data-glass-button]').count(),0,'High contrast keeps native controls');await highContrast.close();
+ console.log(JSON.stringify({viewports:results,reducedMotion:true,forcedColors:true},null,2))
 }finally{await writeFile(out+'/results.json',JSON.stringify(results,null,2));await browser.close()}
