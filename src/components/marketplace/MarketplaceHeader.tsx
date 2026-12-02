@@ -156,7 +156,7 @@ export function MarketplaceHeader({
       </div>
 
       <MotionTabs items={PRIMARY_TABS} value={primary} onChange={openPrimary} label="Chợ Homeji"
-        webglGlass={false} className="marketplace-header__tabs" buttonClassName="marketplace-header__tab"
+        className="marketplace-header__tabs" buttonClassName="marketplace-header__tab"
         idPrefix="marketplace-primary" panelId="marketplace-panel" />
 
       {subTabs ? (

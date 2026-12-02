@@ -21,6 +21,7 @@ test('vendor maps, explicit exclusions and nested glass stay unpainted', () => {
   for (const wrapper of ['<div class="gm-style">','<gmp-map>','<div data-glass-exclude>']) assert.equal(kind(`${wrapper}<div data-test data-glass-panel></div></div>`), 'skip')
   assert.equal(kind('<div class="hj-header"><button data-test>Lưu</button></div>'), 'skip')
   assert.equal(kind('<div data-glass-panel><span class="liquid-tabs__lens" data-test></span></div>'), 'skip')
+  assert.equal(kind('<div data-glass-webgl><span class="liquid-tabs__lens" data-test></span></div>'), 'skip')
   assert.equal(kind('<div data-glass-panel><section data-glass-panel data-test></section></div>'), 'skip')
   assert.equal(kind('<header class="hj-header"><div class="hj-account__menu" data-test></div></header>'), 'surface')
 })

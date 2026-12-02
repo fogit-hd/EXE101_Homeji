@@ -16,6 +16,7 @@ try {
     await page.goto(base + '/' + out + '/index.html?theme=' + theme)
     const rail = page.getByRole('tablist', { name: 'Chợ Homeji' })
     await rail.locator('canvas').waitFor()
+    assert.ok(await rail.getAttribute('data-glass-webgl') !== null, 'Shared tabs must keep the restored GPU material enabled')
     await page.waitForFunction(() => document.querySelector('.liquid-tabs')?.dataset.glassRenderer === 'webgl-refraction')
     const optics = await rail.evaluate(root => {
       const lens = root.querySelector('.liquid-tabs__lens'), canvas = root.querySelector('canvas')

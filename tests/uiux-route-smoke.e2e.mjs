@@ -33,12 +33,19 @@ try {
 
  for(const theme of ['light','dark']){
   await page.addInitScript(theme=>localStorage.setItem('homeji_theme',theme),theme)
-  for(const section of ['listings&view=list','saved','marketplace&market=food','marketplace&market=browse','profile','payments','wanted','activities','notifications']){
+  for(const section of ['listings&view=list','saved','marketplace&market=food','marketplace&market=browse','marketplace&market=wallet','profile','payments','wanted','activities','notifications']){
    await page.setViewportSize({width:1440,height:1000})
    await page.goto(base+'/?section='+section)
    await page.locator('.hj-header').waitFor()
    await page.locator('.hj-intro').waitFor({state:'hidden'})
    await page.waitForTimeout(500)
+   if(section==='marketplace&market=wallet'){
+    for(const label of ['Chợ Homeji','Quản lý số dư']){
+     const rail=page.getByRole('tablist',{name:label,exact:true});
+     await page.waitForFunction(label=>[...document.querySelectorAll('[role=tablist]')].find(e=>e.getAttribute('aria-label')===label)?.dataset.glassRenderer==='webgl-refraction',label,{timeout:15000});
+     assert.equal(await rail.getAttribute('data-glass-renderer'),'webgl-refraction',label+' must render actual GPU glass');
+    }
+   }
    assert.ok(!(await page.locator('body').innerText()).includes('Unexpected Application Error'),'Route must render: '+section)
    for(const width of [1440,320]){
     await page.setViewportSize({width,height:width===320?740:1000})

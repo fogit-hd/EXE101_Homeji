@@ -20,10 +20,10 @@ html:root #root .homeji-assistant .homeji-assistant__window {
   background: var(--assistant-bg); color: var(--assistant-ink);
   box-shadow: var(--shadow-sheet);
   opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px);
-  animation: none; transition: opacity 160ms ease, transform 180ms ease;
+  animation: none; transition: opacity 160ms ease, transform 180ms ease, visibility 0s linear 180ms;
   text-align: left; isolation: isolate;
 }
-html:root #root .homeji-assistant .homeji-assistant__window.is-visible { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+html:root #root .homeji-assistant .homeji-assistant__window.is-visible { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition-delay: 0s; }
 html:root #root .homeji-assistant .homeji-assistant__window.is-expanded { border-radius: var(--radius-lg); }
 /* Keep Homeji's dynamic seven-color identity on the send action and thinking frame; reading surfaces stay calm. */
 .homeji-assistant :is(.map-chatbot__form,.map-chatbot__context-prompts button,.map-chatbot__send) { position: relative; isolation: isolate; }

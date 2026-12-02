@@ -15,9 +15,9 @@ await writeFile(output + '/scene.tsx', [
   "import {MemoryRouter} from 'react-router-dom'",
   "import {ChatbotProvider} from '/src/contexts/ChatbotContext.tsx'",
   "import {ToastProvider} from '/src/components/toast/ToastProvider.tsx'",
-  "import {toggleHomejiAi} from '/src/lib/homejiAiLauncher.ts'",
+  "import {HomejiAiButton} from '/src/components/chrome/HomejiAiButton.tsx'",
   "import '/src/index.css'",
-  "createRoot(document.getElementById('root')).render(<MemoryRouter><ToastProvider><ChatbotProvider><button data-homeji-ai-trigger='' onClick={event=>toggleHomejiAi(event.currentTarget)}>Mở Homeji AI</button></ChatbotProvider></ToastProvider></MemoryRouter>)",
+  "createRoot(document.getElementById('root')).render(<MemoryRouter><ToastProvider><ChatbotProvider><HomejiAiButton /></ChatbotProvider></ToastProvider></MemoryRouter>)",
 ].join('\n'))
 
 const browser = await chromium.launch({ headless: true, channel: 'msedge' })
@@ -71,7 +71,7 @@ try {
   page.on('request', request => fetched.add(new URL(request.url()).pathname))
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base + '/' + output + '/index.html')
-  const trigger = page.getByRole('button', { name: 'Mở Homeji AI' })
+  const trigger = page.getByRole('button', { name: 'Trợ lý AI', exact: true })
   await trigger.waitFor()
   assert.ok(!fetched.has('/src/components/map/MapChatbot.tsx'))
   assert.ok(!fetched.has('/api/chatbot/popup-config'))

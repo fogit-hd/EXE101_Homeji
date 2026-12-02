@@ -9,6 +9,7 @@ import {
   toggleHomejiAi,
 } from '../../lib/homejiAiLauncher'
 import './HomejiAiButton.css'
+import { AiBubbleSurface } from './AiBubbleSurface'
 
 /** Navbar entry for the Homeji assistant (replaces the old floating launcher). */
 export function HomejiAiButton({ tone = 'light' }: { tone?: 'light' | 'glass' }) {
@@ -29,6 +30,7 @@ export function HomejiAiButton({ tone = 'light' }: { tone?: 'light' | 'glass' })
       onFocus={requestHomejiAiLoad}
       onClick={() => toggleHomejiAi(ref.current)}
     >
+      <AiBubbleSurface active={open} />
       <HomejiAgentMark />
       <span className="hj-ai-btn__label">Trợ lý AI</span>
     </button>

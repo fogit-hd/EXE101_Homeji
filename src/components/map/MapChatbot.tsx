@@ -886,7 +886,7 @@ export function MapChatbot({
     { section: 'appointments', label: 'Lịch xem phòng', icon: 'calendar' },
   ]
   const showTools = toolsOpen
-  const scrollToEnd = () => bottomRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' })
+  const scrollToEnd = () => bottomRef.current?.scrollIntoView?.({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 
   return (
     <div className="map-chatbot homeji-assistant is-nav" data-expanded={expanded} data-glass-exclude>

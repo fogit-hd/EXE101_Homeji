@@ -6,7 +6,7 @@ export type GlassControlKind = 'lens' | 'search' | 'surface' | 'skip'
 
 /** Glass belongs to floating chrome, never to its children or vendor map UI. */
 export function glassControlKind(element: Element): GlassControlKind {
-  if (element.closest('.gm-style,gmp-map,[data-glass-exclude]')) return 'skip'
+  if (element.closest('.gm-style,gmp-map,[data-glass-exclude],[data-glass-webgl]')) return 'skip'
   const parentSurface = element.parentElement?.closest(`${GLASS_FLOATING_SURFACES},${GLASS_SEARCH_SURFACES}`)
   if (element.matches(lenses)) return parentSurface ? 'skip' : 'lens'
   // Menus have their own floating plane even when mounted inside the header.

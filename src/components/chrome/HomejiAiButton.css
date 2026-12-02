@@ -12,42 +12,55 @@
   font: 600 var(--fs-sm)/1 var(--font-ui);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition: color 160ms ease;
 }
 .hj-ai-btn svg { width: 16px; height: 16px; fill: currentColor; }
-/* A quiet utility: it sits beside the one filled action (Đăng tin) and never competes with it. */
-.hj-ai-btn:hover { background: var(--surface-muted); border-color: var(--control-border); }
-.hj-ai-btn:active { background: var(--surface-input); }
+.hj-ai-btn:hover { border-color: var(--control-border); }
 .hj-ai-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.hj-ai-btn.is-open { background: var(--surface-input); border-color: var(--focus-ring); color: var(--grab-green); }
+.hj-ai-btn.is-open { border-color: var(--focus-ring); }
 .hj-ai-btn.is-glass { background: var(--surface); }
-.hj-ai-btn.is-glass.is-open { background: var(--surface-input); color: var(--grab-green); }
+.hj-ai-btn.is-glass.is-open { color: var(--text-heading); }
 @media (max-width: 760px) {
   .hj-ai-btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .hj-ai-btn__label { display: none; }
 }
 
-/* AI spectrum: a multicolour ring that keeps orbiting the assistant button. Drawn on ::before
-   with a mask, so header and phone variants (which reset border and background) all get it. */
-@property --hj-ai-orbit { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-.hj-ai-btn { position: relative; isolation: isolate; border-color: transparent; }
+/* The static ring is the no-WebGL fallback; the real bubble is shaded on GPU. */
+.hj-ai-btn { position: relative; isolation: isolate; overflow: visible; border-radius: 999px; }
 .hj-ai-btn::before {
   content: '';
   position: absolute;
   inset: -1px;
-  z-index: -1;
-  padding: 2px;
+  z-index: 0;
+  padding: 1.5px;
   border-radius: inherit;
-  background: conic-gradient(from var(--hj-ai-orbit), #ff6262, #ffac59, #f4d85d, #69d391, #65cfe7, #818af5, #d983e6, #ff6262);
+  background: linear-gradient(125deg, #9c69fa, #f970b3 32%, #ffbd89 52%, #72d8ef 75%, #657dff);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: hj-ai-orbit 4s linear infinite;
   pointer-events: none;
 }
-.hj-ai-btn:hover, .hj-ai-btn.is-open { border-color: transparent; }
-/* Phone header: the button is a bare 44px icon, so the ring hugs the icon instead of the hit area. */
-.m-header .hj-ai-btn::before { inset: 5px; }
-@keyframes hj-ai-orbit { to { --hj-ai-orbit: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .hj-ai-btn::before { animation: none; } }
-@media (forced-colors: active) { .hj-ai-btn::before { display: none; } .hj-ai-btn { border-color: ButtonText; } }
+.hj-ai-btn > :is(.homeji-agent-mark,.hj-ai-btn__label) { position: relative; z-index: 1; }
+.hj-ai-btn > .hj-ai-btn__bubble {
+  position: absolute; left: -14px; top: -14px;
+  width: calc(100% + 28px); height: calc(100% + 28px);
+  max-width: none; max-height: none; z-index: -1; pointer-events: none;
+  opacity: 0; border: 0; background: none;
+}
+.hj-ai-btn svg.hj-ai-btn__defs { position: absolute; width: 0 !important; height: 0 !important; overflow: hidden; pointer-events: none; }
+html:root body .hj-ai-btn[data-ai-gpu] {
+  background: transparent !important; border-color: transparent !important;
+  color: var(--text-heading); box-shadow: none;
+  -webkit-backdrop-filter: var(--ai-bubble-lens, blur(0px)) saturate(1.05);
+  backdrop-filter: var(--ai-bubble-lens, blur(0px)) saturate(1.05);
+}
+.hj-ai-btn[data-ai-gpu] > .hj-ai-btn__bubble { opacity: 1; }
+.hj-ai-btn[data-ai-gpu]::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .hj-ai-btn { transition: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html:root body .hj-ai-btn { background: var(--surface) !important; color: var(--text-heading); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .hj-ai-btn::before { display: none; }
+  html:root body .hj-ai-btn { border: 1px solid ButtonText; background: ButtonFace !important; color: ButtonText; }
+}
