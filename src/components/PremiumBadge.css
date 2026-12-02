@@ -25,6 +25,20 @@ html:root #root .premium-listing.premium-listing { border-color: var(--premium-e
   box-shadow: none;
   letter-spacing: 0.2px;
 }
+/* Gold sheen sweeps behind the label (z-index -1 inside the isolated badge), so text contrast never drops. */
+.premium-badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 38%, var(--premium-sheen, rgba(255, 255, 255, 0.85)) 50%, rgba(255, 255, 255, 0) 62%) no-repeat;
+  background-size: 300% 100%;
+  background-position: 130% 0;
+  animation: premium-sheen var(--premium-cycle, 3.6s) ease-in-out infinite;
+  animation-delay: var(--premium-phase, 0s);
+}
 .premium-badge svg {
   flex-shrink: 0;
   opacity: 0.95;
@@ -114,6 +128,7 @@ html:root body #root [data-beam] > .hx-listing.is-highlighted {
 }
 
 [data-theme=dark] .premium-badge {
+  --premium-sheen: rgba(255, 222, 130, 0.3);
   color: var(--premium-text);
   background: linear-gradient(135deg, color-mix(in srgb, var(--premium-soft) 92%, transparent) 0%, color-mix(in srgb, var(--premium-fill) 95%, transparent) 100%);
   border-color: color-mix(in srgb, var(--premium-edge-color) 38%, transparent);
@@ -146,10 +161,12 @@ html:root body #root [data-beam] > .hx-listing.is-highlighted {
 }
 @media (prefers-reduced-motion: reduce) {
   .premium-listing.premium-listing { animation: none; }
+  .premium-badge::after { animation: none; display: none; }
 }
 @media (forced-colors: active) {
   html:root #root .premium-listing.premium-listing { border-color: Highlight; animation: none; }
   .premium-badge { border-color: CanvasText; }
+  .premium-badge::after { display: none; }
 }
 /* Rental prices share one semantic color, regardless of subscription or highlight. */
 html:root body #root :is(.post-card-price, .map-listing-card-price, .hub-room__price strong, .rm-card__price, .map-explore-card__price, .map-explore-preview__price, .map-listings__price, .map-listings__preview-price strong) { color: var(--grab-green); }

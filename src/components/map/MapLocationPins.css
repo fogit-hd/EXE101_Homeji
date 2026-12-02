@@ -34,11 +34,16 @@
 }
 
 /* Premium keeps the pin's coordinate, hit target and room/roommate color intact. */
-.map-price-pill.is-premium .map-price-pill__bubble{border:2px solid var(--premium-edge-color);box-shadow:none}
+.map-price-pill.is-premium .map-price-pill__bubble{border:2px solid var(--premium-edge-color);box-shadow:none;isolation:isolate}
+/* Gold sheen behind the price text; shared loop and keyframes live in PremiumStars.css. */
+.map-price-pill.is-premium .map-price-pill__bubble::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,#ffd66e00 38%,#ffd66e70 50%,#ffd66e00 62%) no-repeat;background-size:300% 100%;background-position:130% 0;animation:premium-sheen var(--premium-cycle,3.6s) ease-in-out infinite;animation-delay:var(--premium-phase,0s)}
+/* Two sparkles suit the small pill and keep animation count down when many Premium pins are on screen. */
+.map-price-pill .premium-stars__star:nth-child(3){display:none}
+@media(prefers-reduced-motion:reduce){.map-price-pill.is-premium .map-price-pill__bubble::after{animation:none;display:none}}
 :is(.map-rental-pin,.map-roommate-pin).is-premium :is(.map-rental-pin__graphic,.map-roommate-pin__graphic){position:relative}
 :is(.map-rental-pin,.map-roommate-pin).is-premium :is(.map-rental-pin__svg,.map-roommate-pin__svg){filter:drop-shadow(0 0 2px var(--premium-highlight)) drop-shadow(0 0 1px var(--warning))}
 :is(.map-rental-pin,.map-roommate-pin).is-premium .premium-stars{inset:0 -2px 30%}
-@media(forced-colors:active){.map-price-pill.is-premium .map-price-pill__bubble{border-color:Highlight}.premium-stars{display:none}}
+@media(forced-colors:active){.map-price-pill.is-premium .map-price-pill__bubble{border-color:Highlight}.map-price-pill.is-premium .map-price-pill__bubble::after,.premium-stars{display:none}}
 
 .map-price-pill.is-selected .map-price-pill__bubble {
   background: var(--grab-green);

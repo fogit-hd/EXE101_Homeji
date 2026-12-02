@@ -1,6 +1,6 @@
 import { createMapPremiumEffect } from './premium-effects/mapPremiumEffects'
 import './MapLocationPins.css'
-import { createPremiumStarsElement } from '../../lib/premiumStarsElement'
+import { createPremiumStarsElement, premiumPhaseDelay } from '../../lib/premiumStarsElement'
 
 export type MapPinContentHandle = {
   element: HTMLDivElement
@@ -297,6 +297,7 @@ export function createPricePillPinContent(options: {
   bubble.textContent = options.label
   if (options.premium === true) {
     root.classList.add('is-premium')
+    root.style.setProperty('--premium-phase', premiumPhaseDelay(`${options.title}|${options.label}`))
     bubble.appendChild(createPremiumStarsElement())
   }
   mount.appendChild(bubble)
@@ -360,6 +361,7 @@ export function createRentalPinContent(options: {
   `
   if (options.premium === true) {
     root.classList.add('is-premium')
+    root.style.setProperty('--premium-phase', premiumPhaseDelay(options.title))
     pinWrap.appendChild(createPremiumStarsElement())
   }
   mount.appendChild(pinWrap)

@@ -1,15 +1,56 @@
-/* Four original sprite frames: 13×13, 13×13, 9×9, 7×7, stacked in the source atlas. */
-.premium-stars{position:absolute;inset:-5px -6px;pointer-events:none;overflow:visible;background:rgba(0,0,0,0);border:0;padding:0}
-.premium-stars__star{--star-delay:0s;position:absolute;width:13px;height:13px;left:-2px;top:-1px;filter:drop-shadow(0 0 2px rgba(255,215,0,0.45));opacity:0.85}
-.premium-stars__star:nth-child(2){--star-delay:-.275s;left:auto;right:0;top:1px}
-.premium-stars__star:nth-child(3){--star-delay:-.55s;left:55%;top:auto;bottom:-2px;transform:scale(.75)}
-.premium-stars__frame{position:absolute;display:block;width:13px;height:13px;left:0;top:0;background:url('/images/chat/premium-stars.png') no-repeat;background-position:0 0;opacity:0;animation:none;animation-delay:var(--star-delay)}
-.premium-stars__frame:nth-child(2){background-position:0 -13px;animation-name:premium-star-frame-two}
-.premium-stars__frame:nth-child(3){width:9px;height:9px;left:2px;top:2px;background-position:0 -26px;animation-name:premium-star-frame-three}
-.premium-stars__frame:nth-child(4){width:7px;height:7px;left:3px;top:3px;background-position:0 -35px;animation-name:premium-star-frame-four}
-@keyframes premium-star-frame-two{0%,40%,56%,100%{opacity:0}32%,48%{opacity:0.85}}
-@keyframes premium-star-frame-three{0%,32%,64%,100%{opacity:0}24%,56%{opacity:0.85}}
-@keyframes premium-star-frame-four{0%,24%,72%,100%{opacity:0}16%,64%{opacity:0.85}}
-@media(prefers-reduced-motion:reduce){.premium-stars__frame{animation:none;opacity:0}.premium-stars__frame:nth-child(3){opacity:.7}}
+/*
+ * Original CSS sparkles (no image asset). Each star is a four-point ✦ built from
+ * its four children: vertical ray, horizontal ray, bright core, soft halo.
+ * Only the star group animates, and only transform + opacity, so the compositor
+ * can run it without layout or paint work on the map.
+ *
+ * Shared timing for every Premium surface: one calm 3.6s loop where the gold
+ * sheen sweeps first and the sparkles twinkle after it. `--premium-phase` is
+ * set once per map pin so neighbouring pins do not pulse in lockstep.
+ */
+.premium-stars,
+.premium-badge,
+.map-price-pill.is-premium {
+  --premium-cycle: 3.6s;
+}
+
+.premium-stars{position:absolute;inset:-5px -6px;pointer-events:none;overflow:visible;background:rgba(0,0,0,0);border:0;padding:0;z-index:1}
+/* Sizes are set with width/height, not a scale variable: var() inside keyframes keeps the animation off the compositor. */
+.premium-stars__star{
+  --star-delay:0.75s;
+  position:absolute;width:15px;height:15px;left:-3px;top:-4px;
+  opacity:0;
+  transform:scale(0.2);
+  animation:premium-star-twinkle var(--premium-cycle) cubic-bezier(.4,0,.2,1) infinite;
+  animation-delay:calc(var(--premium-phase, 0s) + var(--star-delay));
+}
+.premium-stars__star:nth-child(2){--star-delay:1.15s;width:12px;height:12px;left:auto;right:-1px;top:2px}
+.premium-stars__star:nth-child(3){--star-delay:1.5s;width:10px;height:10px;left:55%;top:auto;bottom:-4px}
+
+.premium-stars__frame{position:absolute;display:block;pointer-events:none}
+/* Vertical and horizontal rays form the ✦. */
+.premium-stars__frame:nth-child(1){left:50%;top:0;width:2px;height:100%;margin-left:-1px;border-radius:2px;background:linear-gradient(180deg,rgba(233,167,28,0),#e9a71c 22%,#fffbe8 50%,#e9a71c 78%,rgba(233,167,28,0))}
+.premium-stars__frame:nth-child(2){top:50%;left:0;height:2px;width:100%;margin-top:-1px;border-radius:2px;background:linear-gradient(90deg,rgba(233,167,28,0),#e9a71c 22%,#fffbe8 50%,#e9a71c 78%,rgba(233,167,28,0))}
+/* Bright core and warm halo replace a filter glow, which would cost paint per frame. */
+.premium-stars__frame:nth-child(3){left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:radial-gradient(circle,#fff 0 35%,#ffe08a 60%,rgba(255,200,80,0) 100%)}
+.premium-stars__frame:nth-child(4){inset:-1px;border-radius:50%;background:radial-gradient(circle,rgba(255,206,92,.55) 0,rgba(255,190,60,.18) 40%,rgba(255,190,60,0) 70%)}
+
+@keyframes premium-star-twinkle{
+  0%{opacity:0;transform:scale(.2) rotate(-45deg)}
+  7%{opacity:1;transform:scale(1) rotate(0deg)}
+  15%,100%{opacity:0;transform:scale(.2) rotate(45deg)}
+}
+
+/* Diagonal gold sheen, shared by the badge and the map price pill. */
+@keyframes premium-sheen{
+  0%{background-position:130% 0}
+  24%,100%{background-position:-30% 0}
+}
+
+/* index.css stops every animation under reduced motion; keep two sparkles visible, held still. */
+@media(prefers-reduced-motion:reduce){
+  .premium-stars__star{animation:none;opacity:.9;transform:none}
+  .premium-stars__star:nth-child(2){opacity:0}
+}
 
 @media(forced-colors:active){.premium-stars{display:none}}
