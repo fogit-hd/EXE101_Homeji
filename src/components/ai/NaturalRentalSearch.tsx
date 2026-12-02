@@ -124,7 +124,7 @@ function NaturalRentalSearchSession({ query = '', onOpen, renderTrigger }: Natur
     }
     if (open) cancelSearch()
     setOpen(value => !value)
-  }}><HomejiAgentMark /><span className="natural-rental-search__trigger-lead">Tìm bằng </span>AI</button>
+  }}><span className="natural-rental-search__trigger-mark"><HomejiAgentMark /></span><span className="natural-rental-search__trigger-lead">Tìm bằng </span><span className="natural-rental-search__trigger-ai">AI</span></button>
   return <div className="natural-rental-search">
     {renderTrigger ? renderTrigger(trigger) : trigger}
     {present ? createPortal(<section {...presence} id="natural-rental-search-panel" className={`natural-rental-search__panel${loading ? ' is-thinking' : ''}`} role="dialog" aria-busy={loading} aria-label="Tìm phòng bằng AI" onKeyDown={event => {

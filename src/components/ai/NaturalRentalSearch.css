@@ -1,14 +1,45 @@
 .natural-rental-search { flex: 1 1 auto; min-width: 0; }
 
+/* AI pill inside the search field: mascot avatar + "Tìm bằng AI" with an indigo AI accent. */
 .natural-rental-search__trigger {
+  --ai-accent: #4f46e5;
+  --ai-tint: #eeedff;
+  --ai-tint-strong: #e2e0ff;
+  --ai-ring: rgb(79 70 229 / .22);
   display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px;
-  height: 32px; padding: 0 12px; border: 0; border-radius: var(--radius-sm);
-  background: var(--action-soft); color: var(--action-on-soft);
-  font: inherit; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer;
-  transition: background-color .15s ease, color .15s ease;
+  height: 32px; padding: 0 12px 0 4px; border: 1px solid var(--ai-ring); border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--ai-tint) 0%, var(--surface-elevated) 70%);
+  color: var(--text-heading);
+  font: inherit; font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
-.natural-rental-search__trigger:hover, .natural-rental-search__trigger[aria-expanded='true'] { background: var(--surface-input); color: var(--text-heading); }
+.natural-rental-search__trigger:hover, .natural-rental-search__trigger[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--ai-accent) 45%, transparent);
+  background: linear-gradient(135deg, var(--ai-tint-strong) 0%, var(--surface-elevated) 75%);
+}
 .natural-rental-search__trigger:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.natural-rental-search__trigger-mark {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ai-tint-strong); color: var(--ai-accent);
+  transition: transform 220ms cubic-bezier(.34, 1.56, .64, 1);
+}
+.natural-rental-search__trigger-mark .homeji-agent-mark { width: 18px !important; height: 18px !important; min-width: 18px; }
+.natural-rental-search__trigger:is(:hover, :focus-visible) .natural-rental-search__trigger-mark { transform: translateY(-1px) rotate(-8deg) scale(1.06); }
+.natural-rental-search__trigger-ai { color: var(--ai-accent); font-weight: 800; letter-spacing: .3px; }
+html[data-theme='dark'] .natural-rental-search__trigger {
+  --ai-accent: #b4b6ff;
+  --ai-tint: #27264a;
+  --ai-tint-strong: #33315f;
+  --ai-ring: rgb(180 182 255 / .28);
+}
+@media (prefers-reduced-motion: reduce) {
+  .natural-rental-search__trigger-mark { transition: none; }
+  .natural-rental-search__trigger:is(:hover, :focus-visible) .natural-rental-search__trigger-mark { transform: none; }
+}
+@media (forced-colors: active) {
+  .natural-rental-search__trigger { border-color: ButtonText; }
+  .natural-rental-search__trigger-ai, .natural-rental-search__trigger-mark { color: ButtonText; background: none; }
+}
 
 .natural-rental-search__panel {
   position: fixed; z-index: 1300; top: var(--search-panel-top); left: var(--search-panel-left);
@@ -86,7 +117,7 @@
 
 @media (max-width: 767px) {
   .natural-rental-search__panel { top: auto; bottom: var(--search-panel-bottom, 16px); right: 16px; left: 16px; width: auto; translate: none; max-height: var(--search-sheet-max-height, calc(100dvh - 32px)); animation: natural-search-sheet-in var(--dur-med) var(--ease-out) both; }
-  .natural-rental-search__trigger { padding: 0 8px; }
+  .natural-rental-search__trigger { padding: 0 10px 0 4px; }
 }
 
 /* Phones: the header search field is narrow, so the button reads "AI" while its name stays "Tìm bằng AI". */
