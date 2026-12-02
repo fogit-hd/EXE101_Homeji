@@ -51,8 +51,8 @@
 html:root body .hj-ai-btn[data-ai-gpu] {
   background: transparent !important; border-color: transparent !important;
   color: var(--text-heading); box-shadow: none;
-  -webkit-backdrop-filter: var(--ai-bubble-lens, blur(0px)) saturate(1.05);
-  backdrop-filter: var(--ai-bubble-lens, blur(0px)) saturate(1.05);
+  -webkit-backdrop-filter: var(--ai-bubble-lens, blur(0px)) saturate(1.05) !important;
+  backdrop-filter: var(--ai-bubble-lens, blur(0px)) saturate(1.05) !important;
 }
 .hj-ai-btn[data-ai-gpu] > .hj-ai-btn__bubble { opacity: 1; }
 .hj-ai-btn[data-ai-gpu]::before { display: none; }
