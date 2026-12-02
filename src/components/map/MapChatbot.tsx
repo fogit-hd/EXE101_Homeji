@@ -219,7 +219,7 @@ export function MapChatbot({
     pending.controller.abort()
     setBusy(false)
     setMessages(current => current.map(message => message.id === pending.pendingId
-      ? { ...message, pending: false, failure: 'Đã dừng vì bạn vừa chọn phòng khác.', retry: pending.request }
+      ? { ...message, pending: false, failure: 'Đã dừng vì bạn vừa chọn phòng khác.', retry: pending.request, retryDraftRevision: pending.restoreDraft ? pending.draftRevision : undefined }
       : message))
     setDraft(current => pending.restoreDraft && !current && draftRevision.current === pending.draftRevision ? pending.request.message : current)
   }, [activeTargetKey])
@@ -660,13 +660,15 @@ export function MapChatbot({
     pending.controller.abort()
     setBusy(false)
     setMessages(current => current.map(message => message.id === pending.pendingId
-      ? { ...message, pending: false, failure: 'Đã dừng chờ phản hồi. Bạn có thể sửa hoặc thử lại.', retry: pending.request }
+      ? { ...message, pending: false, failure: 'Đã dừng chờ phản hồi. Bạn có thể sửa hoặc thử lại.', retry: pending.request, retryDraftRevision: pending.restoreDraft ? pending.draftRevision : undefined }
       : message))
     setDraft(current => pending.restoreDraft && !current && draftRevision.current === pending.draftRevision ? pending.request.message : current)
     inputRef.current?.focus()
   }
 
-  const send = async (text: string, fromSuggestion = false, task?: ChatbotRentalContext['task'] | 'compare', retryMessage?: DisplayMessage, foodContext?: ChatbotFoodContext, foodCriteria?: ChatbotFoodCriteria, locationOverride?: ChatbotLocation) => {
+  const send = async (submission: string | { text: string; draftRevision: number }, fromSuggestion = false, task?: ChatbotRentalContext['task'] | 'compare', retryMessage?: DisplayMessage, foodContext?: ChatbotFoodContext, foodCriteria?: ChatbotFoodCriteria, locationOverride?: ChatbotLocation) => {
+    const text = typeof submission === 'string' ? submission : submission.text
+    const fromComposer = typeof submission !== 'string'
     const selectedMedia = retryMessage?.retry?.attachments ?? (retryMessage ? [] : attachments.length ? attachments : recoverPostingImages(text, messages, Boolean(agentDraftId)))
     const hasMedia = selectedMedia.length > 0
     const message = text.trim() || (hasMedia ? 'Hãy xem hoặc nghe nội dung đính kèm và hỗ trợ mình.' : '')
@@ -721,12 +723,16 @@ export function MapChatbot({
       saveHistory,
     }
     const pendingId = retryMessage?.id ?? `${reactId}-pending-${++pendingIdRef.current}`
-    const pending = { controller: new AbortController(), pendingId, request, draftRevision: draftRevision.current,
-      restoreDraft: !retryMessage && (draft.trim() === text.trim()) }
+    const retriesRestoredDraft = Boolean(retryMessage && retryMessage.retryDraftRevision === draftRevision.current && draft.trim() === request.message.trim())
+    const pending = { controller: new AbortController(), pendingId, request, draftRevision: fromComposer ? submission.draftRevision : draftRevision.current,
+      restoreDraft: fromComposer || retriesRestoredDraft }
     sessionRevision.current++
     activeRequest.current = pending
     setBusy(true); setError(null)
-    if (pending.restoreDraft) { setDraft(''); setAttachments([]) }
+    if (pending.restoreDraft && draftRevision.current === pending.draftRevision) {
+      setDraft('')
+      setAttachments(current => current.filter(file => !request.attachments?.some(sent => sent.id === file.id)))
+    }
     if (fromSuggestion) setToolsOpen(false)
     setCopyStatus('')
     const optimisticUser: DisplayMessage = {
@@ -792,7 +798,7 @@ export function MapChatbot({
     } catch (e) {
       if (activeRequest.current !== pending || pending.controller.signal.aborted) return
       const failure = getErrorMessage(e, 'Homeji tạm thời không phản hồi')
-      setMessages(prev => prev.map(item => item.id === pendingId ? { ...item, pending: false, retry: request, failure } : item))
+      setMessages(prev => prev.map(item => item.id === pendingId ? { ...item, pending: false, retry: request, failure, retryDraftRevision: pending.restoreDraft ? pending.draftRevision : undefined } : item))
       setDraft(current => pending.restoreDraft && !current && draftRevision.current === pending.draftRevision ? request.message : current)
     } finally {
       if (activeRequest.current === pending) { activeRequest.current = null; setBusy(false) }
@@ -1014,7 +1020,7 @@ export function MapChatbot({
               draftRevisionRef={draftRevision}
               inputRef={inputRef}
               setError={setError}
-              send={send}
+              send={text => send({ text, draftRevision: draftRevision.current })}
               saveHistory={saveHistory}
               setSaveHistory={setSaveHistory}
               config={config}

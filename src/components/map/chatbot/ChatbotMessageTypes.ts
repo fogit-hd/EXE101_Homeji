@@ -46,6 +46,7 @@ export type DisplayMessage = ChatbotMessage & {
   attachments?: ChatbotDraftAttachment[]
   pending?: boolean
   retry?: ChatRequest
+  retryDraftRevision?: number
   failure?: string
   rentalContext?: RentalAssistantSelection
   rentalSelection?: RentalAssistantComparison
