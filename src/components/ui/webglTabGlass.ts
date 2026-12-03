@@ -4,11 +4,12 @@ import { createTabGlassInk } from './tabGlassInk'
 
 let instanceId = 0
 const SHELL_PAD = 12
-/** A water droplet on the labels: magnified crown, rim bent inward, and a continuous spectral
- * fringe at the edge. Pressing or dragging lifts it into a stronger lens. */
+/** A water drop resting on the labels. Everything optical follows from its contact angle and
+ * water's refractive index; pressing or dragging makes the drop bulge (higher angle), so it
+ * magnifies more, the way a drop pushed together does. */
 const dropletOptics = {
-  rest: { zoom: 1.08, rim: .22, dispersion: .6 },
-  lifted: { zoom: 1.24, rim: .28, dispersion: .6 },
+  rest: { contactAngle: 55 },
+  lifted: { contactAngle: 78 },
 } as const
 
 /** The compositor refracts backdrop and ink underneath the droplet; WebGL shades its curved shell. */
@@ -66,7 +67,7 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     renderer ??= createTabDropletShell(fallback)
     const lightX = parseFloat(lens.style.getPropertyValue('--lens-light-x'))
     const dark = document.documentElement.dataset.theme === 'dark'
-    if (!renderer?.draw(canvas, width, height, SHELL_PAD, lifted ? 1 : 0, dark, [Number.isFinite(lightX) ? lightX / 50 - 1 : -.48, .8])) { fallback(); return }
+    if (!renderer?.draw(canvas, width, height, SHELL_PAD, dropletOptics[lifted ? 'lifted' : 'rest'].contactAngle, dark, [Number.isFinite(lightX) ? lightX / 50 - 1 : -.48, .8])) { fallback(); return }
     canvas.style.left = `${face.left - rail.left + root.scrollLeft - root.clientLeft - SHELL_PAD}px`
     canvas.style.top = `${face.top - rail.top + root.scrollTop - root.clientTop - SHELL_PAD}px`
     canvas.style.width = `${width + SHELL_PAD * 2}px`; canvas.style.height = `${height + SHELL_PAD * 2}px`
