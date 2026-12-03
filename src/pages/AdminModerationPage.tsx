@@ -1,3 +1,4 @@
+import { ReceiptsPage } from './ReceiptsPage'
 import './pages.css'
 import './ProfilePage.css'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -27,7 +28,7 @@ const searchable: Partial<Record<AdminSection, keyof AdminWorkspace['counts']>> 
 /** Sections drawn from the shared queue load; the rest fetch their own data. */
 const queueBacked: AdminSection[] = ['posts', 'reports', 'verifications', 'withdrawals', 'active', 'maintenance']
 /** Sections that bring their own heading. */
-const selfTitled: AdminSection[] = ['home', 'analytics', 'aiReviews', 'pricing']
+const selfTitled: AdminSection[] = ['home', 'analytics', 'aiReviews', 'pricing', 'receipts']
 
 export function AdminModerationPage() {
   const { section: slug } = useParams()
@@ -72,6 +73,7 @@ function AdminWorkspaceView({ section }: { section: AdminSection }) {
           : ws.analyticsLoading ? <AdminAnalyticsSkeleton /> : null}
       </> : null}
       {section === 'aiReviews' ? <AiListingReviewPanel /> : null}
+      {section === 'receipts' ? <ReceiptsPage admin /> : null}
       {section === 'registrations' ? <AdminRegistrationsPanel /> : null}
       {section === 'pricing' ? <AdminPremiumPricingPanel /> : null}
       {section === 'premiumVouchers' ? <AdminPremiumVouchersPanel /> : null}

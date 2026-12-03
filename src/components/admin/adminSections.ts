@@ -3,7 +3,7 @@ export type AdminQueue = 'posts' | 'reports' | 'verifications' | 'withdrawals'
 export type AdminSection =
   | 'home' | 'analytics'
   | AdminQueue | 'aiReviews'
-  | 'registrations' | 'pricing' | 'premiumVouchers' | 'exports'
+  | 'receipts' | 'registrations' | 'pricing' | 'premiumVouchers' | 'exports'
   | 'active' | 'maintenance' | 'platform'
 
 export type AdminSectionInfo = {
@@ -25,6 +25,7 @@ export const adminSections: AdminSectionInfo[] = [
   { id: 'verifications', slug: 'verifications', label: 'Xác minh chủ nhà', group: 'Hàng chờ', title: 'Xác minh chủ nhà', description: 'Đối chiếu giấy tờ và lưu ghi chú cho từng hồ sơ.' },
   { id: 'withdrawals', slug: 'withdrawals', label: 'Rút tiền', group: 'Hàng chờ', title: 'Yêu cầu rút tiền', description: 'Đối chiếu người nhận và mã chuyển khoản trước khi xác nhận.' },
   { id: 'registrations', slug: 'registrations', label: 'Tài khoản & thành viên', group: 'Kinh doanh', title: 'Tài khoản & thành viên', description: 'Xem người đã đăng ký tài khoản, lịch sử mua gói và thời hạn thành viên.' },
+  { id: 'receipts', slug: 'receipts', label: 'Thanh toán & biên nhận', group: 'Kinh doanh', title: 'Thanh toán & biên nhận', description: 'Tra cứu giao dịch, xem bill và tải biên nhận PDF của khách hàng.' },
   { id: 'pricing', slug: 'pricing', label: 'Giá gói Premium', group: 'Kinh doanh', title: 'Giá gói Premium', description: 'Sửa giá, nêu lý do và công bố cho người xem.' },
   { id: 'premiumVouchers', slug: 'premium-vouchers', label: 'Voucher Premium', group: 'Kinh doanh', title: 'Voucher Premium', description: 'Tạo mã giảm giá dùng một lần mỗi tài khoản khi thanh toán bằng Ví Homeji, MoMo hoặc PayOS.' },
   { id: 'exports', slug: 'exports', label: 'Báo cáo Excel', group: 'Kinh doanh', title: 'Báo cáo Excel', description: 'Tạo báo cáo, theo dõi email và tải lại các file đã xuất.' },

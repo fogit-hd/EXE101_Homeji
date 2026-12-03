@@ -791,6 +791,7 @@ export function PaymentPage({ embedded = false }: { embedded?: boolean }) {
             {activePayment && (
               <aside className="payment-detail-card pay-detail">
                 <PaymentDetails payment={activePayment} />
+                <Link className="pay-btn" to="/receipts">Xem biên nhận & tải bill PDF →</Link>
                 {activePayment.status === PaymentStatus.Pending ? (
                   <>
                     <div className="payment-detail-note is-pending"><p>Đơn tự hủy nếu chưa thanh toán trong 15 phút kể từ lúc tạo.</p></div>

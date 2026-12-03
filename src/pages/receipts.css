@@ -39,3 +39,6 @@ html:root #root .receipts-page .btn:disabled { opacity: .5; cursor: default; }
  .receipts-preview { padding: 20px; }
  .receipts-preview dl > div { grid-template-columns: minmax(0,1fr); gap: 4px; }
 }
+
+.receipts-list__action strong { white-space: nowrap; }
+@media(max-width:600px) { .receipts-list__action { flex-wrap: wrap; } .receipts-list__action .btn { width: auto !important; } }

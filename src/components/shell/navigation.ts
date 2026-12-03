@@ -102,6 +102,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'TÀI KHOẢN',
     items: [
       { id: 'subscription', label: 'Gói Premium', href: mapSectionUrl('payments'), icon: 'card', group: 'account', requiredAuth: true },
+      { id: 'receipts', label: 'Thanh toán & biên nhận', href: '/receipts', icon: 'receipt', group: 'account', requiredAuth: true },
       { id: 'profile', label: 'Hồ sơ', href: mapSectionUrl('profile'), icon: 'user', group: 'account', requiredAuth: true },
     ],
   },
