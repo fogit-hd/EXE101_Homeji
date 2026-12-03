@@ -10,6 +10,7 @@ import { formatPrice } from '../../lib/labels'
 import { formatDailyEquivalentPrice, getDailyEquivalentAmount } from '../../lib/subscriptionPlanDisplay'
 import { useBrandIntroComplete } from '../../hooks/useBrandIntroComplete'
 import { useAuth } from '../../contexts/AuthContext'
+import { describeMaintenanceSchedule, splitMaintenanceMessage } from '../../lib/maintenanceNotice'
 import './PremiumLaunchOffer.css'
 
 const seenKey = 'homeji-seen-price-announcements'
@@ -98,21 +99,46 @@ export function PremiumLaunchOffer() {
     }
   }
   if (!visible) return null
-  if (maintenance) return createPortal(<dialog ref={dialog} data-glass-exclude className="premium-launch-offer maintenance-banner" aria-labelledby="maintenance-banner-title" aria-describedby="maintenance-banner-description" onCancel={event => { event.preventDefault(); dismiss() }}>
+  if (maintenance) {
+    const schedule = describeMaintenanceSchedule(maintenance.scheduledStartAt, maintenance.scheduledEndAt, now)
+    const { intro, items } = splitMaintenanceMessage(maintenance.message)
+    const active = schedule.phase === 'active'
+    return createPortal(<dialog ref={dialog} data-glass-exclude className={`premium-launch-offer maintenance-banner is-${schedule.phase}`} aria-labelledby="maintenance-banner-title" aria-describedby="maintenance-banner-description" onCancel={event => { event.preventDefault(); dismiss() }}>
     <button className="premium-launch-offer__close" type="button" aria-label="Đóng thông báo bảo trì" title="Đóng thông báo bảo trì" autoFocus onClick={dismiss}><X aria-hidden="true" size={20} style={{ verticalAlign: 'middle' }} /></button>
     <header className="premium-launch-offer__banner">
       <img loading="lazy" decoding="async" width={640} height={400} className="premium-launch-offer__art" src="/images/maintenance-notice-art.svg" alt="" aria-hidden="true" />
       <div className="premium-launch-offer__banner-copy">
-      
-      <h2 id="maintenance-banner-title">{maintenance.title}</h2>
+        <div className="premium-launch-offer__banner-top">
+          <span className="maintenance-banner__status">{active ? 'Đang bảo trì' : schedule.phase === 'upcoming' ? 'Sắp bảo trì' : 'Lịch bảo trì'}</span>
+        </div>
+        <h2 id="maintenance-banner-title">{maintenance.title}</h2>
       </div>
     </header>
     <div className="premium-launch-offer__body">
-      <p id="maintenance-banner-description">{maintenance.message}</p>
-      {maintenance.scheduledStartAt ? <div className="maintenance-banner__schedule"><span>Bắt đầu</span><strong>{formatMaintenanceTime(maintenance.scheduledStartAt)}</strong>{maintenance.scheduledEndAt ? <><span>Dự kiến hoàn tất</span><strong>{formatMaintenanceTime(maintenance.scheduledEndAt)}</strong></> : null}</div> : null}
+      <div id="maintenance-banner-description">
+        {schedule.window ? <dl className="maintenance-banner__schedule">
+          <dt>Thời gian</dt><dd>{schedule.window}</dd>
+          {schedule.duration ? <><dt>Thời lượng</dt><dd>{schedule.duration}</dd></> : null}
+          {schedule.countdown ? <><dt>Trạng thái</dt><dd className="maintenance-banner__countdown">{schedule.countdown}</dd></> : null}
+          <dt>Múi giờ</dt><dd>Giờ Việt Nam (GMT+7)</dd>
+        </dl> : <p className="maintenance-banner__pending">Homeji sẽ cập nhật thời gian cụ thể trong thông báo tiếp theo.</p>}
+        {intro.map((line, index) => <p key={index}>{line}</p>)}
+        {items.length ? <section className="maintenance-banner__section" aria-labelledby="maintenance-banner-work">
+          <h3 id="maintenance-banner-work">Homeji sẽ thực hiện</h3>
+          <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+        </section> : null}
+        <section className="maintenance-banner__section maintenance-banner__impact" aria-labelledby="maintenance-banner-impact">
+          <h3 id="maintenance-banner-impact">{active ? 'Trong lúc bảo trì' : 'Bạn nên chuẩn bị'}</h3>
+          <ul>
+            <li>Đăng nhập, nhắn tin, đăng tin và thanh toán có thể tạm gián đoạn.</li>
+            <li>{active ? 'Nếu thao tác bị lỗi, hãy thử lại sau khi bảo trì xong.' : 'Lưu tin đang soạn và hoàn tất thanh toán trước giờ bắt đầu.'}</li>
+          </ul>
+        </section>
+      </div>
       <button className="premium-launch-offer__cta" type="button" onClick={dismiss}>Đã hiểu</button>
     </div>
   </dialog>, document.body)
+  }
   const previousPrice = announcement?.previousPrice ?? plan!.originalPrice!
   const currentPrice = announcement?.price ?? plan!.price
   const pricePlan = announcement ? catalog.find(row => row.code === announcement.packageCode) : plan
@@ -154,8 +180,3 @@ export function PremiumLaunchOffer() {
     </div>
   </dialog>, document.body)
 }
-
-function formatMaintenanceTime(value: string) {
-  return new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date(value))
-}
-

@@ -10,8 +10,10 @@ const browser = await chromium.launch({ headless: true, channel: 'msedge' })
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
 const errors = [], writes = []
 page.on('pageerror', error => errors.push(error.message))
+// PremiumLaunchOffer reads useAuth; stub it so the scene needs no real session.
+await page.route('**/src/contexts/AuthContext.tsx*', route => route.fulfill({ contentType: 'application/javascript', body: 'export const useAuth=()=>({isAuthenticated:!location.search.includes("guest")})' }))
 await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }))
-const notice = { id: 'maintenance-one', title: 'Bảo trì thanh toán', message: 'Homeji nâng cấp hệ thống thanh toán. Bạn vẫn có thể xem phòng.', scheduledStartAt: '2026-11-02T16:00:00Z', scheduledEndAt: '2026-11-02T16:30:00Z', createdAt: '2026-11-02T08:00:00Z', expiresAt: '2026-11-02T16:30:00Z' }
+const notice = { id: 'maintenance-one', title: 'Bảo trì thanh toán', message: 'Homeji nâng cấp hệ thống thanh toán. Bạn vẫn có thể xem phòng.\n- Đổi cổng thanh toán\n- Sửa lỗi', scheduledStartAt: '2026-11-02T16:00:00Z', scheduledEndAt: '2026-11-02T16:30:00Z', createdAt: '2026-11-02T08:00:00Z', expiresAt: '2026-11-02T16:30:00Z' }
 let notices = [notice], maintenanceFails = false, offer = true
 await page.route('**/api/**', route => {
   const path = new URL(route.request().url()).pathname
@@ -35,9 +37,15 @@ try {
     assert.equal(await modal.count(), 1)
     assert.equal(await modal.getByText('GIẢM 51%').count(), 0)
     await modal.getByText(/23:00.*02[-/]11/).waitFor()
+    await modal.getByText('Sắp bảo trì').waitFor()
+    await modal.getByText('Khoảng 30 phút').waitFor()
+    await modal.getByText('Bắt đầu sau 8 giờ').waitFor()
+    await modal.getByText('Giờ Việt Nam (GMT+7)').waitFor()
+    assert.deepEqual(await modal.getByRole('list').first().getByRole('listitem').allTextContents(), ['Đổi cổng thanh toán', 'Sửa lỗi'])
+    await modal.getByText('Homeji nâng cấp hệ thống thanh toán. Bạn vẫn có thể xem phòng.', { exact: true }).waitFor()
     assert.equal(await modal.locator('[data-glass-control]').count(), 0)
     const box = await modal.boundingBox()
-    assert.ok(box.width <= width && box.x >= 0 && box.height <= 736)
+    assert.ok(box.width <= width && box.x >= 0 && box.y >= 0 && box.y + box.height <= 768, JSON.stringify({ width, box }))
     await page.screenshot({ path: `${out}/banner-${width}.png` })
     await page.keyboard.press('Escape')
     await page.getByRole('heading', { name: /Homeji lo bản nháp/ }).waitFor()
@@ -50,9 +58,10 @@ try {
   notices = [{ ...notice, id: 'maintenance-two', title: 'Lịch bảo trì mới' }]
   await page.evaluate(async () => { const events = await import('/src/lib/sellerOrderAlerts.ts'); window.dispatchEvent(new CustomEvent(events.NOTIFICATION_RECEIVED, { detail: { notification: { type: 14 } } })) })
   await page.getByRole('heading', { name: 'Lịch bảo trì mới' }).waitFor()
-  await page.clock.runFor(14999)
+  // The notice no longer closes itself (removed in the UX audit): it waits for the reader.
+  await page.clock.runFor(60_000)
   assert.equal(await page.getByRole('dialog').isVisible(), true)
-  await page.clock.runFor(1)
+  await page.getByRole('button', { name: 'Đã hiểu' }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.reload()
   assert.equal(await page.getByRole('dialog').count(), 0)
@@ -65,6 +74,16 @@ try {
   await page.goto(url + '?admin')
   await page.waitForLoadState('networkidle')
   assert.equal(await page.getByRole('dialog').count(), 0)
+  // Visitors still get the maintenance notice, but never the Premium offer.
+  offer = true
+  await page.goto(url + '?guest')
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+  await page.reload()
+  await page.getByRole('heading', { name: notice.title }).waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  await page.waitForLoadState('networkidle')
+  assert.equal(await page.getByRole('heading', { name: /Homeji lo bản nháp/ }).count(), 0)
   maintenanceFails = true; offer = true
   await page.goto(url)
   await page.evaluate(() => sessionStorage.clear())
@@ -73,5 +92,5 @@ try {
   assert.equal(await page.getByRole('dialog').getByText(/Ưu đãi đến|Giờ Việt Nam|Áp dụng từ/).count(), 0)
   assert.deepEqual(writes, [])
   assert.deepEqual(errors, [])
-  console.log('PASS public maintenance priority, mobile widths, schedule in Vietnam time, Escape, persisted dismissal, live refresh, exact 15-second timeout, expiry, admin exclusion and API failure fallback; no purchase or notification write')
+  console.log('PASS public maintenance priority, status, duration, countdown, work list, guest view without Premium, mobile widths, schedule in Vietnam time, Escape, persisted dismissal, live refresh, no auto-close, expiry, admin exclusion and API failure fallback; no purchase or notification write')
 } finally { await browser.close() }
