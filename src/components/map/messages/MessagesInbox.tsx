@@ -1,3 +1,4 @@
+import type { ConversationGroup } from '../../../lib/conversationGroups'
 import type { RefObject } from 'react'
 import type { PostConversation } from '../../../api'
 import { ConversationListSkeleton } from '../../skeletons/PageSkeletons'
@@ -20,7 +21,7 @@ type Props = {
   onFilterChange: (filter: InboxFilter) => void
   unreadTotal: number
   loading: boolean
-  filteredConversations: PostConversation[]
+  filteredConversations: ConversationGroup[]
   conversations: PostConversation[]
   activeId: string | null
   currentUserId?: string | null
@@ -125,16 +126,24 @@ export function MessagesInbox({
           </p>
         ) : null}
         <ul className="map-messages__conv-list">
-          {filteredConversations.map((c, i) => (
-            <li key={c.id} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+          {filteredConversations.map((group, i) => {
+            const c = { ...group.latest, unreadCount: group.unreadCount }
+            const selected = group.topics.find(topic => topic.id === activeId)
+            const target = inboxFilter === 'rental'
+              ? group.topics.find(topic => topic.subjectType === 1)
+              : inboxFilter === 'unread'
+                ? group.topics.find(topic => topic.unreadCount > 0)
+                : selected
+            return (
+            <li key={group.key} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
               <button
                 type="button"
                 data-glass-exclude=""
-                aria-current={activeId === c.id ? 'true' : undefined}
-                className={`map-messages__row${c.otherParticipantIsPremium ? ' is-premium' : ''}${activeId === c.id ? ' is-active' : ''}${
+                aria-current={selected ? 'true' : undefined}
+                className={`map-messages__row${c.otherParticipantIsPremium ? ' is-premium' : ''}${selected ? ' is-active' : ''}${
                   (c.unreadCount ?? 0) > 0 ? ' is-unread' : ''
                 }`}
-                onClick={() => onOpenThread(c.id)}
+                onClick={() => onOpenThread(target?.id ?? c.id)}
               >
                 <Avatar name={c.otherParticipantName || '?'} seed={c.otherParticipantId || c.id} src={c.otherParticipantAvatarPath} subdued />
                 <span className="map-messages__meta">
@@ -156,13 +165,14 @@ export function MessagesInbox({
                     ) : null}
                   </span>
                   <span className="chat-conversation-labels">
-                    {subjectTag[c.subjectType] && <span className={`map-messages__tag is-${subjectTag[c.subjectType].tone}`}>{subjectTag[c.subjectType].label}</span>}
+                    {[...new Set(group.topics.map(topic => topic.subjectType))].map(type => subjectTag[type] && <span key={type} className={`map-messages__tag is-${subjectTag[type].tone}`}>{subjectTag[type].label}</span>)}
+                    {group.topics.length > 1 ? <span className="map-messages__topic-count">{group.topics.length} chủ đề</span> : null}
                     {c.otherParticipantIsPremium && <PremiumBadge />}
                   </span>
                 </span>
               </button>
             </li>
-          ))}
+          )})}
         </ul>
         </div>
       </div>

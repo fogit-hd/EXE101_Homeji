@@ -1551,11 +1551,12 @@
 /* Three inbox filters share the available rail instead of sizing to content. */
 html:root #root .map-messages .map-messages__inbox-filters.liquid-tabs {
   width: 100%; max-width: 100%; box-sizing: border-box;
-  padding: 13px 3px; gap: 2px;
+  height: 44px; min-height: 44px; padding: 3px; gap: 2px; margin-block: 4px 10px;
 }
-html:root #root .map-messages .map-messages__inbox-filters.liquid-tabs > button[role='tab'] {
-  flex: 1 1 0; min-width: 0; width: 0; padding: 9px 4px;
-  gap: 4px; font-size: var(--fs-xs); white-space: nowrap;
+html:root #root .map-messages .map-messages__inbox-filters.liquid-tabs::before { top: 0; bottom: 0; }
+html:root #root .map-messages .map-messages__inbox-filters.liquid-tabs > button[role='tab']:is([aria-selected='true'],[aria-selected='false']) {
+  flex: 1 1 0; min-width: 0; width: 0; min-height: 38px; height: 38px; padding: 0 4px;
+  gap: 4px; font-size: 0.75rem; white-space: nowrap;
 }
 html:root #root .map-messages .map-messages__inbox-filters.liquid-tabs > button[role='tab']:first-of-type { flex-grow: .65; }
 html:root #root .map-messages .map-messages__inbox-filters.liquid-tabs > button[role='tab']:nth-of-type(2) { flex-grow: 1.35; }
@@ -1681,3 +1682,16 @@ html:root #root .map-messages .map-messages__row .map-messages__tag.is-wanted {
   display: block; width: 100%; height: 100%; min-width: 0;
   object-fit: cover; border-radius: inherit;
 }
+
+.map-messages__topics {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border, #d5d8dc);
+  background: var(--surface-muted, #f6f8fa);
+}
+.map-messages__topics label { display: grid; gap: 5px; min-width: 0; }
+.map-messages__topics label > span { font-size: 12px; font-weight: 700; color: var(--text-secondary, #69727d); }
+.map-messages__topics .choice-picker { min-width: 0; width: 100%; }
+.map-messages__topics small { display: block; margin-top: 5px; color: var(--text-secondary, #69727d); font-size: 12px; }
+.map-messages__topic-count { color: var(--text-secondary, #69727d); font-size: 12px; }

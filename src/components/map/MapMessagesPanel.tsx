@@ -1,3 +1,5 @@
+import { groupConversations } from '../../lib/conversationGroups'
+import { ConversationTopics } from './messages/ConversationTopics'
 import { X } from 'lucide-react'
 import { ProfileSetupNotice } from '../auth/ProfileSetupNotice'
 import { confirmDialog } from '../ui/confirmDialog'
@@ -21,7 +23,7 @@ import {
 } from '../../api'
 import { getStoredSession } from '../../api/client'
 import { createAsyncActionGate, createKeyedAsyncActionGate } from '../../lib/asyncActionGate'
-import { sortConversationsByActivity, updateConversationAfterSend } from '../../lib/conversationOrder'
+import { updateConversationAfterSend } from '../../lib/conversationOrder'
 import {
   encodeChatLocation,
   parseChatLocation,
@@ -605,12 +607,12 @@ function MapMessagesPanelContent({
   const unreadTotal = conversations.reduce((n, c) => n + (c.unreadCount ?? 0), 0)
   const filteredConversations = useMemo(() => {
     const q = inboxQuery.trim().toLowerCase()
-    return sortConversationsByActivity(conversations).filter((c) => {
-      if (inboxFilter === 'unread' && !(c.unreadCount > 0)) return false
-      if (inboxFilter === 'rental' && c.subjectType !== 1) return false
-      if (!q) return true
-      const hay = `${c.otherParticipantName ?? ''} ${c.lastMessage ?? ''}`.toLowerCase()
-      return hay.includes(q)
+    return groupConversations(conversations).filter((group) => {
+      return group.topics.some((c) => {
+        if (inboxFilter === 'unread' && !(c.unreadCount > 0)) return false
+        if (inboxFilter === 'rental' && c.subjectType !== ConversationSubjectType.RentalPost) return false
+        return !q || `${c.otherParticipantName ?? ''} ${c.lastMessage ?? ''} ${subjectTag[c.subjectType]?.label ?? ''}`.toLowerCase().includes(q)
+      })
     })
   }, [conversations, inboxFilter, inboxQuery])
 
@@ -713,6 +715,12 @@ function MapMessagesPanelContent({
             onCloseWindow,
           }}
         />
+{active ? <ConversationTopics
+          active={active}
+          topics={conversations.filter(c => c.id === active.id || Boolean(active.otherParticipantId && c.otherParticipantId === active.otherParticipantId))}
+          disabled={sending || blocking}
+          onSelect={(id) => { setCtxOpen(false); openThread(id) }}
+        /> : null}
 <MessagesTimeline
           history={term ? {
             loading: term !== debouncedTerm || search.isPending,
