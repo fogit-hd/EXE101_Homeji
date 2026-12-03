@@ -21,7 +21,7 @@ await context.route('**/src/contexts/AuthContext.tsx*',r=>r.fulfill({contentType
 let sentTo=null;let sends=0
 await context.route('**/api/**',async r=>{
  const url=new URL(r.request().url());const path=url.pathname;if(!path.startsWith('/api/'))return r.continue();let json=[]
- if(path==='/api/conversations')json=[{id:'conversation',otherParticipantId:'peer',otherParticipantName:'Trần An',subjectType:2,subjectId:'product',updatedAt:new Date().toISOString(),unreadCount:0},{id:'conversation-b',otherParticipantId:'peer',otherParticipantName:'Trần An',subjectType:3,subjectId:'wanted',updatedAt:new Date().toISOString(),unreadCount:0}]
+ if(path==='/api/conversations')json=[{id:'conversation',otherParticipantId:'peer',otherParticipantName:'Trần An',subjectType:2,subjectId:'product',updatedAt:new Date().toISOString(),unreadCount:0},{id:'conversation-b',otherParticipantId:'peer',otherParticipantName:'Trần An',subjectType:3,subjectId:'wanted',updatedAt:new Date().toISOString(),unreadCount:3}]
  if(path==='/api/marketplace-posts/product')json={id:'product',title:'Motor máy may công nghiệp',sellerId:'peer',listingType:1,price:400000,mediaUrls:[]}
  if(path==='/api/rental-wanted-posts/wanted')json={id:'wanted',title:'Cần tìm phòng gần trường'};
  if(path.endsWith('/messages/page'))json={items:[],nextCursor:null}
@@ -38,6 +38,8 @@ try {
  await page.locator('.map-messages__topics').waitFor();
  assert.equal(await page.locator('.map-messages__row').count(),1);
  assert.ok((await page.locator('.map-messages__row').innerText()).includes('2 chủ đề'));
+ assert.equal((await page.locator('.map-messages__topic-badge').innerText()).trim(),'3 tin mới');
+ await page.locator('.map-messages__topics').screenshot({path:'output/verification/be-fe-scan/chat-topic-badge.png'});
  await page.getByRole('combobox',{name:'Chủ đề đang trao đổi',exact:true}).click();
  await page.getByRole('option').filter({hasText:'Tin cần tìm'}).click();
  await page.getByRole('textbox',{name:'Nội dung tin nhắn'}).fill('Hỏi về tin cần tìm');
@@ -49,5 +51,5 @@ try {
  await page.screenshot({path:'output/verification/be-fe-scan/chat-grouped-mobile.png'});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
- console.log('PASS grouped inbox, topic selection, send destination, mobile overflow');
+ console.log('PASS grouped inbox, other-topic unread badge, topic selection, send destination, mobile overflow');
 }finally{await browser.close()}

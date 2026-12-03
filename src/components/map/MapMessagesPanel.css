@@ -1694,6 +1694,8 @@ html:root #root .map-messages .map-messages__row .map-messages__tag.is-wanted {
 .map-messages__topics label > span { font-size: 12px; font-weight: 700; color: var(--text-secondary, #69727d); }
 .map-messages__topics .choice-picker { min-width: 0; width: 100%; }
 .map-messages__topics small { display: block; margin-top: 5px; color: var(--text-secondary, #69727d); font-size: 12px; }
+.map-messages__topics .map-messages__topics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.map-messages__topics .map-messages__topic-badge { min-width: 0; height: 20px; padding: 0 8px; font-size: 11px; }
 .map-messages__topic-count { color: var(--text-secondary, #69727d); font-size: 12px; }
 
 .map-messages__receipt { grid-column: 2; justify-self: end; font-size: 11px; color: var(--mm-muted); }

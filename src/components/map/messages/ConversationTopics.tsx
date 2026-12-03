@@ -29,10 +29,18 @@ export function ConversationTopics({ active, topics, disabled, onSelect }: {
     const detail = title || (topic.subjectType === ConversationSubjectType.RoommateInvitation ? 'Lời mời ở ghép' : fallback)
     return `${kind} · ${detail}${title ? '' : ` · #${topic.subjectId.slice(0, 8)}`}${topic.unreadCount > 0 ? ` (${topic.unreadCount} chưa đọc)` : ''}`
   }
+  const otherUnread = topics.reduce((sum, topic) => topic.id === active.id ? sum : sum + Math.max(0, topic.unreadCount ?? 0), 0)
   return (
     <div className="map-messages__topics">
       <label>
-        <span>Đang trao đổi về</span>
+        <span className="map-messages__topics-head">
+          Đang trao đổi về
+          {otherUnread > 0 ? (
+            <span className="map-messages__unread-badge map-messages__topic-badge" role="status" aria-label={`${otherUnread} tin chưa đọc ở chủ đề khác`}>
+              {otherUnread > 99 ? '99+' : otherUnread} tin mới
+            </span>
+          ) : null}
+        </span>
         <ChoicePicker aria-label="Chủ đề đang trao đổi" value={active.id} disabled={disabled} onChange={event => onSelect(event.target.value)}>
           {topics.map((topic, index) => <option key={topic.id} value={topic.id}>{label(topic, index)}</option>)}
         </ChoicePicker>
