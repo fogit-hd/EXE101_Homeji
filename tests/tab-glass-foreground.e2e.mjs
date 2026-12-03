@@ -72,16 +72,12 @@ try {
   // Re-register the same geometry after the deliberate filter ablation.
   await page.reload(); await page.waitForFunction(() => document.querySelector('[data-glass-renderer="webgl-refraction"]'))
   await page.waitForTimeout(100)
-  const dispersed = await rail.screenshot()
-  await rail.evaluate(element => {
-    const filters = element.querySelectorAll('filter')
-    for (const filter of filters) {
-      const warps = filter.querySelectorAll('feDisplacementMap'), scale = warps[1].getAttribute('scale')
-      warps.forEach(warp => warp.setAttribute('scale', scale))
-    }
+  // Like Apple's resting tab pill, the resting droplet reads cleanly: one field for all channels.
+  const restFields = await rail.evaluate(element => {
+    const active = element.querySelector('.liquid-tabs__lens').style.getPropertyValue('--tab-backdrop-filter').match(/#([^"]+)/)?.[1]
+    return [...element.querySelector(`filter[id="${active}"]`).querySelectorAll('feImage')].map(image => image.getAttribute('href'))
   })
-  const achromatic = await rail.screenshot()
-  assert.notDeepEqual(dispersed, achromatic, 'Dispersion must change actual background pixels, independently of reflection')
+  assert.equal(new Set(restFields).size, 1, 'The resting droplet must not split colour channels')
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ metrics, actualBackgroundRefraction: true, chromaticDispersion: true, errors }, null, 2))
+  console.log(JSON.stringify({ metrics, actualBackgroundRefraction: true, achromaticAtRest: true, errors }, null, 2))
 } finally { await browser.close() }

@@ -5,14 +5,15 @@ export type DropletOptics = {
   zoom: number
   /** Inward bend at the bevel, as a fraction of the cap radius. */
   rim: number
-  /** Channel spread: red bends more than green, blue less. Mostly applied at the bevel,
-   * where refraction is steep; the crown's magnification only carries a quarter of it. */
+  /** Channel spread: red bends more than green, blue less. Mostly a small shift toward the
+   * bevel; the crown's magnification only carries a fraction of it. */
   dispersion: number
 }
 
 type Field = { href: string; scale: number }
 
-const CROWN_DISPERSION = .25
+const CROWN_DISPERSION = .15
+const FRINGE = .12
 
 /** Displacement field of a capsule-shaped convex lens for one colour channel, encoded for
  * feDisplacementMap. Every sample is pulled toward the centre: the crown magnifies and the
@@ -25,7 +26,10 @@ export function dropletField(width: number, height: number, optics: DropletOptic
   const radius = height / 2, half = Math.max(0, width / 2 - radius)
   const spread = channel * optics.dispersion
   const shrink = (1 - 1 / optics.zoom) * (1 + spread * CROWN_DISPERSION)
-  const rim = radius * optics.rim * (1 + spread)
+  const rim = radius * optics.rim
+  // The channel split near the edge is a small fixed shift, not a multiple of the bend:
+  // the rim compresses ~3:1, so scaling the split with it tore glyphs into colour strips.
+  const fringe = radius * FRINGE * spread
   const offsets = new Float32Array(w * h * 2)
   let peak = 0
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -33,9 +37,10 @@ export function dropletField(width: number, height: number, optics: DropletOptic
     const qx = px - Math.max(-half, Math.min(half, px)), length = Math.hypot(qx, py)
     const d = length / radius
     if (d >= 1) continue
-    // A thin bevel bends hard; the crown stays a clean, magnified view of the label.
-    const t = Math.max(0, Math.min(1, (d - .8) / .2)), edge = t * t * (3 - 2 * t)
-    const bend = rim * edge ** 1.6
+    // As in Apple's clear-glass reference, compression grows gradually over the outer
+    // third and is steepest only at the very edge: one continuous curve, no stepped band.
+    const t = Math.max(0, Math.min(1, (d - .65) / .35))
+    const bend = rim * t * t * t + fringe * t * t
     const nx = length > 1e-3 ? qx / length : 0, ny = length > 1e-3 ? py / length : 0
     const ox = -px * shrink - nx * bend, oy = -py * shrink - ny * bend
     const k = (j * w + i) * 2

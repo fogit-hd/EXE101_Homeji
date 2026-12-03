@@ -1,14 +1,14 @@
-import { createButtonGlassRenderer } from './buttonGlassRenderer'
-import { createButtonPaintReader } from './buttonGlassPaint'
 import { createDropletLensFilters } from './tabDropletLens'
+import { createTabDropletShell } from './tabDropletShell'
 import { createTabGlassInk } from './tabGlassInk'
 
 let instanceId = 0
-/** A water droplet on the labels: magnified crown, compressed rim, colour fringes that grow
- * toward the rim. Pressing or dragging lifts the droplet into a stronger lens. */
+const SHELL_PAD = 12
+/** After Apple's Liquid Glass references: at rest the selected pill reads cleanly with
+ * almost no fringe; lifted, it magnifies what it crosses and fringes softly at the edge. */
 const dropletOptics = {
-  rest: { zoom: 1.08, rim: .22, dispersion: .6 },
-  lifted: { zoom: 1.26, rim: .3, dispersion: .6 },
+  rest: { zoom: 1.06, rim: .2, dispersion: 0 },
+  lifted: { zoom: 1.24, rim: .28, dispersion: .18 },
 } as const
 
 /** The compositor refracts backdrop and ink underneath the droplet; WebGL shades its curved shell. */
@@ -23,12 +23,11 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
   svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false')
   svg.style.position = 'absolute'; svg.style.pointerEvents = 'none'; svg.append(defs)
   const bank = CSS.supports('backdrop-filter', 'url("#lens")') ? createDropletLensFilters(defs, `tab-backdrop-${++instanceId}-`) : null
-  const readPaint = createButtonPaintReader()
   const ink = createTabGlassInk(root)
   let frame = 0, visible = false, disposed = false, failed = false, until = 0
   let leases: Partial<Record<keyof typeof dropletOptics, string | null>> = {}, geometryKey = ''
   let appliedFilter: string | null | undefined
-  let renderer: ReturnType<typeof createButtonGlassRenderer> = null
+  let renderer: ReturnType<typeof createTabDropletShell> = null
   const fallback = () => {
     failed = true; canvas.hidden = true; root.dataset.glassRenderer = 'fallback'
     ink.plane.hidden = true
@@ -64,16 +63,13 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
       if (filter) lens.style.setProperty('--tab-backdrop-filter', `url("#${filter}")`)
       else lens.style.removeProperty('--tab-backdrop-filter')
     }
-    const measured = readPaint(lens)
-    if (!measured) { fallback(); return }
-    renderer ??= createButtonGlassRenderer(fallback)
-    const pressed = reduced.matches ? 0 : root.hasAttribute('data-lens-engaged') ? .6 : 0
+    renderer ??= createTabDropletShell(fallback)
     const lightX = parseFloat(lens.style.getPropertyValue('--lens-light-x'))
-    const paint = { ...measured.paint, opacity: .025, radius: Math.min(width, height) / 2, relief: 1.75 }
-    if (!renderer?.draw(canvas, width, height, paint, pressed, [Number.isFinite(lightX) ? lightX / 50 - 1 : -.48, .8])) { fallback(); return }
-    canvas.style.left = `${face.left - rail.left + root.scrollLeft - root.clientLeft - 12}px`
-    canvas.style.top = `${face.top - rail.top + root.scrollTop - root.clientTop - 12}px`
-    canvas.style.width = `${width + 24}px`; canvas.style.height = `${height + 24}px`
+    const dark = document.documentElement.dataset.theme === 'dark'
+    if (!renderer?.draw(canvas, width, height, SHELL_PAD, lifted ? 1 : 0, dark, [Number.isFinite(lightX) ? lightX / 50 - 1 : -.48, .8])) { fallback(); return }
+    canvas.style.left = `${face.left - rail.left + root.scrollLeft - root.clientLeft - SHELL_PAD}px`
+    canvas.style.top = `${face.top - rail.top + root.scrollTop - root.clientTop - SHELL_PAD}px`
+    canvas.style.width = `${width + SHELL_PAD * 2}px`; canvas.style.height = `${height + SHELL_PAD * 2}px`
     canvas.hidden = false; root.dataset.glassRenderer = 'webgl-refraction'
     if (!reduced.matches && (now < until || lens.getAnimations().some(animation => animation.playState === 'running'))) schedule()
   }

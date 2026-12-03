@@ -40,6 +40,21 @@ try {
     assert.equal(await tabs.first().getAttribute('aria-selected'), 'true', 'Dragging must not navigate before release')
     assert.ok(covered > before + 35, 'An unselected icon changes color because the glass covers it: ' + JSON.stringify({ before, covered }))
     await rail.screenshot({ path: `${output}/${theme}-over-withdraw.png` })
+    // Lifted, the droplet fringes softly: collapsing red/blue onto green's field changes real pixels.
+    const dispersed = await rail.screenshot()
+    const collapse = restore => rail.evaluate((element, restore) => {
+      const active = element.querySelector('.liquid-tabs__lens').style.getPropertyValue('--tab-backdrop-filter').match(/#([^"]+)/)?.[1]
+      const filter = element.querySelector(`filter[id="${active}"]`)
+      const images = [...filter.querySelectorAll('feImage')], warps = [...filter.querySelectorAll('feDisplacementMap')]
+      const saved = restore ?? { hrefs: images.map(image => image.getAttribute('href')), scales: warps.map(warp => warp.getAttribute('scale')) }
+      images.forEach((image, i) => image.setAttribute('href', restore ? saved.hrefs[i] : saved.hrefs[1]))
+      warps.forEach((warp, i) => warp.setAttribute('scale', restore ? saved.scales[i] : saved.scales[1]))
+      return saved
+    }, restore)
+    const saved = await collapse(null)
+    await page.waitForTimeout(60)
+    assert.notDeepEqual(dispersed, await rail.screenshot(), 'The lifted droplet must disperse the ink under its edge')
+    await collapse(saved)
     await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 12 })
     await page.waitForTimeout(120)
     const uncovered = await orangePixels(await targetIcon.screenshot())
