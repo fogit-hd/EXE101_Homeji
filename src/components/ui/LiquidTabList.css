@@ -1,6 +1,6 @@
 /* Keep the standard backdrop-filter AFTER its WebKit fallback: the production
    optimizer can otherwise retain only the prefixed property, which Chrome ignores.
-   The moving face always stays below the unfiltered label plane. */
+   The composited moving face refracts the ink underneath it. */
 .liquid-tabs__webgl { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
 #root .liquid-tabs {
   --tabs-track: color-mix(in srgb, var(--grab-green) 7%, transparent);
@@ -256,17 +256,22 @@ html[data-theme='dark'] #root .liquid-tabs > .liquid-tabs__lens {
 }
 #root .liquid-tabs__lens::before { display: none; }
 
-/* Foreground ink stays above the real-backdrop lens and GPU reflections. */
-#root .liquid-tabs[data-glass-webgl] > button[role='tab'] { opacity: 1 !important; z-index: 4 !important; }
+/* Ink belongs underneath the water droplet, so the curved shoulder refracts it. */
+#root .liquid-tabs[data-glass-webgl] > button[role='tab'] { opacity: 1 !important; z-index: 1 !important; }
+#root .liquid-tabs[data-glass-renderer='webgl-refraction'] > button[role='tab'] { color: var(--tabs-muted-ink); font-weight: 550; letter-spacing: normal; }
+.liquid-tabs__ink { position:absolute; left:0; top:0; pointer-events:none; z-index:2; color:var(--tabs-ink); }
+.liquid-tabs__ink[hidden] { display:none; }
+.liquid-tabs__ink-label { position:absolute; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; white-space:nowrap; color:var(--tabs-ink); }
+.liquid-tabs__ink-label img { flex-shrink:0; }
 #root .liquid-tabs[data-glass-renderer='webgl-refraction'] > .liquid-tabs__lens,
 #root .liquid-tabs[data-glass-renderer='webgl-refraction'] > .liquid-tabs__lens[data-glass-interacting] {
-  opacity: 1; z-index: 0 !important; background: transparent !important;
+  opacity: 1; z-index: 3 !important; background: transparent !important;
   border-color: transparent !important; box-shadow: none !important;
   -webkit-backdrop-filter: var(--tab-backdrop-filter, blur(0px)) !important;
   backdrop-filter: var(--tab-backdrop-filter, blur(0px)) !important;
 }
 #root .liquid-tabs[data-glass-webgl] > .liquid-tabs__webgl {
-  inset: auto; z-index: 1; border-radius: 0; max-width: none; max-height: none;
+  inset: auto; z-index: 4; border-radius: 0; max-width: none; max-height: none;
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   #root .liquid-tabs { --tabs-track-fill: var(--surface-elevated); }

@@ -4,7 +4,7 @@ const svg = 'http://www.w3.org/2000/svg'
 type LensMapSet = { circle: string; vertical: string; horizontal: string }
 
 /** Standalone button lenses split backdrop channels; other materials stay neutral. */
-export function createGlassLensFilters(defs: SVGDefsElement, maps: { capsule: LensMapSet; bead: LensMapSet }, prefix = '') {
+export function createGlassLensFilters(defs: SVGDefsElement, maps: { capsule: LensMapSet; bead: LensMapSet }, prefix = '', optics = { strength: .65, dispersion: .09 }) {
   const filters = new Map<string, { node: SVGFilterElement; users: number }>()
   const acquire = (width: number, height: number, ratio: number, variant: GlassLensVariant) => {
     const id = `${prefix}size-${width}x${height}-${glassLensId(ratio, variant)}`
@@ -39,12 +39,12 @@ export function createGlassLensFilters(defs: SVGDefsElement, maps: { capsule: Le
       filter.append(normals)
       // Separate samples of the actual backdrop create chromatic refraction.
       for (const [channel, factor, matrix] of [
-        ['red', 1.09, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'],
+        ['red', 1 + optics.dispersion, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'],
         ['green', 1, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0'],
-        ['blue', .91, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0'],
+        ['blue', 1 - optics.dispersion, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0'],
       ] as const) {
         const warp = document.createElementNS(svg, 'feDisplacementMap')
-        Object.entries({ in: 'SourceGraphic', in2: 'normals', scale: String(Math.min(width, height) * .65 * factor),
+        Object.entries({ in: 'SourceGraphic', in2: 'normals', scale: String(Math.min(width, height) * optics.strength * factor),
           xChannelSelector: 'R', yChannelSelector: 'G', result: `warp-${channel}` })
           .forEach(([key, value]) => warp.setAttribute(key, value))
         const mask = document.createElementNS(svg, 'feColorMatrix')

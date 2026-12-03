@@ -365,8 +365,8 @@ function WalletTabNavigation({
           className={tab === item.id ? 'is-active' : ''}
           onClick={() => onTabChange(item.id)}
         >
-          {/* Both states let the tab glass recolour the icon wherever its lens moves. */}
-          <img src={tab === item.id ? item.icon : item.idle} alt="" width={16} height={16}
+          {/* Idle ink stays underneath; the clipped optical plane supplies color only under the droplet. */}
+          <img src={item.idle} alt="" width={16} height={16}
             data-glass-active-src={item.icon} data-glass-idle-src={item.idle} />
           {item.label}
         </button>

@@ -2,6 +2,7 @@ import { createButtonGlassRenderer } from './buttonGlassRenderer'
 import { createButtonPaintReader } from './buttonGlassPaint'
 import { createGlassLensFilters } from './glassLensFilters'
 import { nearestLensRatio } from './glassLensGeometry'
+import { createTabGlassInk } from './tabGlassInk'
 import circle from './liquid-lens-map-1.png'
 import vertical from './liquid-lens-map-stem.png'
 import horizontal from './liquid-lens-map-stem-horizontal.png'
@@ -9,8 +10,7 @@ import horizontal from './liquid-lens-map-stem-horizontal.png'
 const maps = { capsule: { circle, vertical, horizontal }, bead: { circle, vertical, horizontal } }
 let instanceId = 0
 
-/** GPU light shades the clear lens; the compositor refracts the actual backdrop.
- * Native foreground labels/icons never enter an optical texture. */
+/** The compositor refracts backdrop and ink underneath the droplet; WebGL shades its curved shell. */
 export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
   if (typeof ResizeObserver === 'undefined' || typeof IntersectionObserver === 'undefined') return () => {}
   const preference = matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)')
@@ -21,13 +21,15 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
   const svg = document.createElementNS(namespace, 'svg'), defs = document.createElementNS(namespace, 'defs')
   svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false')
   svg.style.position = 'absolute'; svg.style.pointerEvents = 'none'; svg.append(defs)
-  const bank = CSS.supports('backdrop-filter', 'url("#lens")') ? createGlassLensFilters(defs, maps, `tab-backdrop-${++instanceId}-`) : null
+  const bank = CSS.supports('backdrop-filter', 'url("#lens")') ? createGlassLensFilters(defs, maps, `tab-backdrop-${++instanceId}-`, { strength: .82, dispersion: .22 }) : null
   const readPaint = createButtonPaintReader()
+  const ink = createTabGlassInk(root)
   let frame = 0, visible = false, disposed = false, failed = false, until = 0
   let lease: string | null = null, geometryKey = ''
   let renderer: ReturnType<typeof createButtonGlassRenderer> = null
   const fallback = () => {
     failed = true; canvas.hidden = true; root.dataset.glassRenderer = 'fallback'
+    ink.plane.hidden = true
     lens.style.removeProperty('--tab-backdrop-filter')
   }
   const schedule = () => {
@@ -39,6 +41,8 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     const rail = root.getBoundingClientRect(), face = lens.getBoundingClientRect()
     if (lens.hidden || !lens.getClientRects().length || face.width < 1 || face.height < 1) { canvas.hidden = true; return }
     const width = Math.round(face.width * 100) / 100, height = Math.round(face.height * 100) / 100
+    ink.plane.hidden = false
+    ink.update(face, rail)
     // Only actual resizes need normal maps, never every drag position.
     const layoutWidth = lens.offsetWidth, layoutHeight = lens.offsetHeight
     const mapKey = `${layoutWidth}x${layoutHeight}`
@@ -53,7 +57,7 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     renderer ??= createButtonGlassRenderer(fallback)
     const pressed = reduced.matches ? 0 : root.hasAttribute('data-lens-engaged') ? .6 : 0
     const lightX = parseFloat(lens.style.getPropertyValue('--lens-light-x'))
-    const paint = { ...measured.paint, radius: Math.min(width, height) / 2, relief: 1.75 }
+    const paint = { ...measured.paint, opacity: .025, radius: Math.min(width, height) / 2, relief: 1.75 }
     if (!renderer?.draw(canvas, width, height, paint, pressed, [Number.isFinite(lightX) ? lightX / 50 - 1 : -.48, .8])) { fallback(); return }
     canvas.style.left = `${face.left - rail.left + root.scrollLeft - root.clientLeft - 12}px`
     canvas.style.top = `${face.top - rail.top + root.scrollTop - root.clientTop - 12}px`
@@ -62,12 +66,14 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     if (!reduced.matches && (now < until || lens.getAnimations().some(animation => animation.playState === 'running'))) schedule()
   }
   const animate = () => { until = performance.now() + (reduced.matches ? 0 : 850); schedule() }
-  const resize = new ResizeObserver(schedule); resize.observe(root); resize.observe(lens)
+  const resize = new ResizeObserver(() => { ink.invalidate(); schedule() }); resize.observe(root); resize.observe(lens)
   const changes = new MutationObserver(records => {
-    if (records.some(record => record.target !== canvas && !(record.target instanceof Element && record.target.closest('svg')))) schedule()
+    const relevant = records.filter(record => record.target !== canvas && !(record.target instanceof Element && record.target.closest('svg,.liquid-tabs__ink')))
+    if (relevant.some(record => record.target !== lens && record.target !== root)) ink.invalidate()
+    if (relevant.length) schedule()
   })
   changes.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-selected', 'disabled', 'style', 'hidden', 'data-lens-engaged', 'data-lens-travel', 'class'] })
-  const theme = new MutationObserver(schedule); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
+  const theme = new MutationObserver(() => { ink.invalidate(); schedule() }); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
   const intersection = new IntersectionObserver(entries => {
     visible = entries[0]?.isIntersecting ?? false
     if (visible) schedule(); else { cancelAnimationFrame(frame); frame = 0 }
@@ -77,7 +83,8 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     cancelAnimationFrame(frame); frame = 0
     if (preference.matches) {
       canvas.hidden = true; delete root.dataset.glassRenderer; lens.style.removeProperty('--tab-backdrop-filter')
-    } else { geometryKey = ''; schedule() }
+      ink.plane.hidden = true
+    } else { geometryKey = ''; ink.invalidate(); schedule() }
   }
   for (const event of ['focusin', 'focusout', 'scroll', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel']) root.addEventListener(event, animate)
   preference.addEventListener('change', onPreference); reduced.addEventListener('change', onPreference); document.addEventListener('visibilitychange', visibility)
@@ -86,6 +93,6 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     disposed = true; cancelAnimationFrame(frame); resize.disconnect(); changes.disconnect(); theme.disconnect(); intersection.disconnect()
     for (const event of ['focusin', 'focusout', 'scroll', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel']) root.removeEventListener(event, animate)
     preference.removeEventListener('change', onPreference); reduced.removeEventListener('change', onPreference); document.removeEventListener('visibilitychange', visibility)
-    renderer?.dispose(); bank?.clear(); canvas.remove(); svg.remove(); lens.style.removeProperty('--tab-backdrop-filter'); delete root.dataset.glassRenderer
+    renderer?.dispose(); bank?.clear(); ink.dispose(); canvas.remove(); svg.remove(); lens.style.removeProperty('--tab-backdrop-filter'); delete root.dataset.glassRenderer
   }
 }

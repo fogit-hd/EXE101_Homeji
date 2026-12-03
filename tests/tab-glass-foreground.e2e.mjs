@@ -54,20 +54,20 @@ try {
     await lens.evaluate((element, x) => { element.style.transform = `translate3d(${x}px,3px,0)` }, x)
     await page.waitForTimeout(80)
     const current = await inkMask(await rail.screenshot())
-    // Compositor promotion changes antialiasing. Permit one physical pixel,
-    // while rejecting the multi-pixel warping seen in the reported screenshot.
+    // Water glass moves actual glyph pixels, while most of the rail stays readable.
     const glyphCoverage = Math.min(covered(current, baseline), covered(baseline, current))
     await rail.screenshot({ path: `${out}/crossing-${x}.png` })
     metrics.push({ x, glyphCoverage })
-    assert.ok(glyphCoverage > .995, 'Crossing lens must preserve foreground glyph pixels: ' + JSON.stringify(metrics.at(-1)))
+    assert.ok(glyphCoverage > .8, 'Refraction must remain local to the lens: ' + JSON.stringify(metrics.at(-1)))
     await rail.screenshot({ path: `${out}/crossing-${x}.png` })
   }
+  assert.ok(metrics.some(metric => metric.glyphCoverage < .99), 'The droplet must measurably bend letters underneath it')
   await lens.evaluate(element => { element.style.transform = 'translate3d(290px,3px,0)' })
   await page.waitForTimeout(80)
   const refracted = await rail.screenshot()
   await lens.evaluate(element => element.style.setProperty('--tab-backdrop-filter', 'blur(0px)'))
   const flat = await rail.screenshot()
-  assert.notDeepEqual(refracted, flat, 'The real background must refract while glyphs stay fixed')
+  assert.notDeepEqual(refracted, flat, 'The real backdrop and letters must refract under the droplet')
   await lens.evaluate(element => element.style.removeProperty('--tab-backdrop-filter'))
   // Re-register the same geometry after the deliberate filter ablation.
   await page.reload(); await page.waitForFunction(() => document.querySelector('[data-glass-renderer="webgl-refraction"]'))
