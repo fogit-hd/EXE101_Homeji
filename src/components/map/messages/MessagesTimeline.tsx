@@ -1,7 +1,7 @@
 import { MessageReceipt } from './MessageReceipt'
-import { Fragment, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { Fragment, type MutableRefObject } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { MessageAttachmentStatus, type PostMessage } from '../../../api'
+import type { PostMessage } from '../../../api'
 import { parseChatGif } from '../../../lib/chatGif'
 import { parseChatLocation, type ChatLocationPayload } from '../../../lib/chatLocation'
 import { ChatGifMessage } from '../ChatExtras'
@@ -9,6 +9,8 @@ import { Avatar, LocationBubble, MessageSearchHighlight, SecureMessageAttachment
 import { clock, dayLabel, startOfDay } from './MessageFormatting'
 
 const GROUP_GAP_MS = 5 * 60_000
+// The API fills an uncaptioned image message with this body; the images already say it.
+const IMAGE_PLACEHOLDER_BODY = /^Đã gửi \d+ ảnh$/
 
 type Props = {
   history: { loading: boolean; error: string | null; cached?: boolean; olderError: string; hasOlder: boolean; loadingOlder: boolean; retry: () => void }
@@ -24,14 +26,12 @@ type Props = {
   matchIndex: number
   searchQuery: string
   matchRefs: MutableRefObject<Map<string, HTMLDivElement>>
-  setMessages: Dispatch<SetStateAction<PostMessage[]>>
-  onError: (message: string) => void
   onFocusMap?: (loc: { lat: number; lng: number; title?: string; address?: string; kind?: ChatLocationPayload['kind']; conversationId?: string }) => void
 }
 
 export function MessagesTimeline({
   history, messages, currentUserId, activeId, peerName, peerAvatarPath, matchedIds, matchIndex,
-  searchQuery, matchRefs, setMessages, onError, onFocusMap, scrollRef, onLoadOlder, onScroll,
+  searchQuery, matchRefs, onFocusMap, scrollRef, onLoadOlder, onScroll,
 }: Props) {
   return (
         <div className="map-messages__bubbles" ref={scrollRef} onScroll={onScroll}>
@@ -58,7 +58,21 @@ export function MessagesTimeline({
             const joinsPrev = !newDay && prev?.senderId === m.senderId && t - new Date(prev.sentAt).getTime() < GROUP_GAP_MS
             const nextNewDay = !next || startOfDay(new Date(next.sentAt)) !== startOfDay(new Date(m.sentAt))
             const joinsNext = !nextNewDay && next?.senderId === m.senderId && new Date(next.sentAt).getTime() - t < GROUP_GAP_MS
-            const hasText = !location && !gif && !m.attachments?.some(a => a.mimeType === 'audio/wav') && m.body.trim().length > 0
+            const hasImages = Boolean(m.attachments?.some(a => a.mimeType !== 'audio/wav'))
+            const body = m.body.trim()
+            const hasText = !location && !gif && !m.attachments?.some(a => a.mimeType === 'audio/wav') && body.length > 0
+              && !(hasImages && IMAGE_PLACEHOLDER_BODY.test(body))
+            const attachments = m.attachments?.length ? (
+              <div className="map-messages__images">
+                {m.attachments.map((attachment) => (
+                  <SecureMessageAttachment
+                    key={attachment.id}
+                    attachment={attachment}
+                    canLoad={!history.cached}
+                  />
+                ))}
+              </div>
+            ) : null
             return (
               <Fragment key={m.id}>
               {newDay ? <div className="map-messages__day" role="separator">{dayLabel(m.sentAt)}</div> : null}
@@ -72,53 +86,32 @@ export function MessagesTimeline({
                 transition={{ type: 'spring', stiffness: 460, damping: 32 }}
                 className={`map-messages__bubble${mine ? ' is-mine' : ''}${
                   location ? ' is-location' : ''
-                }${joinsPrev ? ' joins-prev' : ''}${joinsNext ? ' joins-next' : ''}${!hasText && !location ? ' is-media' : ''}${isHit ? ' is-hit' : ''}${isCurrent ? ' is-hit-current' : ''}`}
+                }${joinsPrev ? ' joins-prev' : ''}${joinsNext ? ' joins-next' : ''}${!hasText && !location ? ' is-media' : ''}${hasImages ? ' has-images' : ''}${isHit ? ' is-hit' : ''}${isCurrent ? ' is-hit-current' : ''}`}
               >
                 {!mine && !joinsNext ? (
                   <span className="map-messages__bubble-avatar"><Avatar name={peerName} seed={m.senderId} src={peerAvatarPath} small /></span>
                 ) : null}
-                <div className="map-messages__bubble-body">
-                {gif && <ChatGifMessage key={gif.id} id={gif.id} />}
-                {m.attachments?.length ? (
-                  <div className="map-messages__images">
-                    {m.attachments.map((attachment) => (
-                      <SecureMessageAttachment
-                        key={attachment.id}
-                        attachment={attachment}
-                        conversationId={m.conversationId}
-                        messageId={m.id}
-                        mine={mine}
-                        canLoad={!history.cached}
-                        onError={onError}
-                        onDeleted={() => {
-                          setMessages((previous) => previous.map((message) =>
-                            message.id === m.id
-                              ? {
-                                  ...message,
-                                  attachments: message.attachments?.map((item) =>
-                                    item.id === attachment.id
-                                      ? { ...item, status: MessageAttachmentStatus.Deleted }
-                                      : item,
-                                  ),
-                                }
-                              : message,
-                          ))
-                        }}
-                      />
-                    ))}
+                {hasImages ? (
+                  <div className="map-messages__bubble-media">
+                    {attachments}
+                    {hasText ? <div className="map-messages__bubble-body"><p><MessageSearchHighlight text={m.body} query={searchQuery} /></p></div> : null}
                   </div>
-                ) : null}
-                {location ? (
-                  <LocationBubble
-                    payload={location}
-                    onOpen={onFocusMap}
-                    query={searchQuery}
-                    conversationId={activeId}
-                  />
-                ) : hasText ? (
-                  <p><MessageSearchHighlight text={m.body} query={searchQuery} /></p>
-                ) : null}
-                </div>
+                ) : (
+                  <div className="map-messages__bubble-body">
+                  {gif && <ChatGifMessage key={gif.id} id={gif.id} />}
+                  {attachments}
+                  {location ? (
+                    <LocationBubble
+                      payload={location}
+                      onOpen={onFocusMap}
+                      query={searchQuery}
+                      conversationId={activeId}
+                    />
+                  ) : hasText ? (
+                    <p><MessageSearchHighlight text={m.body} query={searchQuery} /></p>
+                  ) : null}
+                  </div>
+                )}
                 {!joinsNext ? <time dateTime={m.sentAt}>{clock(m.sentAt)}</time> : null}
                 {mine && idx === messages.length - 1 && !searchQuery && !history.cached && currentUserId ? <MessageReceipt message={m} ownerId={currentUserId} /> : null}
               </motion.div>

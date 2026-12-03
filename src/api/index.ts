@@ -323,15 +323,6 @@ export const sendConversationVoice = (conversationId: string, recording: Blob) =
 
 export const downloadConversationAttachment = (contentPath: string) => apiDownload(contentPath)
 
-export const deleteConversationAttachment = (
-  conversationId: string,
-  messageId: string,
-  attachmentId: string,
-) => apiRequest<void>(
-  `/api/conversations/${conversationId}/messages/${messageId}/attachments/${attachmentId}`,
-  { method: 'DELETE' },
-)
-
 // Viewing appointments
 export const setViewingAppointmentReminder = (id: string, minutesBefore: number | null) =>
   apiRequest<ViewingAppointment>(`/api/viewing-appointments/${id}/reminder`, {

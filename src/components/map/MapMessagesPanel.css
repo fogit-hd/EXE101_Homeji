@@ -1472,6 +1472,11 @@
 .map-messages__bubble.is-location .map-messages__bubble-body,
 .map-messages__bubble.is-media .map-messages__bubble-body { padding: 0; overflow: hidden; border-color: var(--mm-line); background: var(--surface); color: var(--mm-text); }
 .map-messages__bubble.is-media .map-messages__images { margin: 4px; }
+/* Image messages: photo cards sit straight in the thread, outside any bubble; a caption keeps its own text bubble. */
+.map-messages.map-messages .map-messages__bubble-media { grid-column: 2; grid-row: 1; display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.map-messages.map-messages .map-messages__bubble.is-mine .map-messages__bubble-media { grid-column: 1; justify-items: end; }
+.map-messages.map-messages .map-messages__bubble-media .map-messages__images { margin: 0; }
+.map-messages.map-messages .map-messages__bubble .map-messages__bubble-media > .map-messages__bubble-body { grid-column: auto; grid-row: auto; }
 .map-messages.map-messages .map-messages__bubble.is-hit .map-messages__bubble-body { box-shadow: none; }
 .map-messages.map-messages .map-messages__bubble.is-hit-current .map-messages__bubble-body { box-shadow: none; }
 .map-messages__bubble.is-mine .map-messages__mark { background: color-mix(in srgb, var(--surface) 35%, transparent); color: inherit; }

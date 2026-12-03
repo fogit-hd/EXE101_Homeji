@@ -2,36 +2,23 @@ import { ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useInView } from 'motion/react'
 import {
-  deleteConversationAttachment,
   downloadConversationAttachment,
   MessageAttachmentStatus,
   type PostMessageAttachment,
 } from '../../../api'
 import { chatLocationKindLabel, type ChatLocationPayload } from '../../../lib/chatLocation'
-import { getErrorMessage } from '../../../lib/errors'
 import { staticMapUrl } from '../../../lib/mapStaticMedia'
 import { attachmentContextLabel, avatarColor, initialsOf, directionsUrl, type ContextItem } from './MessageFormatting'
 
 export function SecureMessageAttachment({
   attachment,
-  conversationId,
-  messageId,
-  mine,
   canLoad = true,
-  onDeleted,
-  onError,
 }: {
   attachment: PostMessageAttachment
-  conversationId: string
-  messageId: string
-  mine: boolean
   canLoad?: boolean
-  onDeleted: () => void
-  onError: (message: string) => void
 }) {
   const [src, setSrc] = useState<string | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const attachmentRef = useRef<HTMLElement>(null)
   const nearViewport = useInView(attachmentRef, { once: true, margin: '300px' })
 
@@ -71,29 +58,6 @@ export function SecureMessageAttachment({
       )}
       <figcaption>
         {attachment.mimeType === 'audio/wav' ? '🎙 Tin nhắn thoại' : attachmentContextLabel[attachment.context] ?? 'Ảnh khác'}
-        {mine && canLoad ? (
-          <button
-            type="button"
-            disabled={deleting}
-            onClick={async () => {
-              setDeleting(true)
-              try {
-                await deleteConversationAttachment(
-                  conversationId,
-                  messageId,
-                  attachment.id,
-                )
-                onDeleted()
-              } catch (error) {
-                onError(getErrorMessage(error, 'Không xóa được tệp'))
-              } finally {
-                setDeleting(false)
-              }
-            }}
-          >
-            {deleting ? 'Đang xóa…' : 'Xóa'}
-          </button>
-        ) : null}
       </figcaption>
     </figure>
   )

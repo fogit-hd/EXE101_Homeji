@@ -749,8 +749,6 @@ function MapMessagesPanelContent({
           matchIndex={matchIndex}
           searchQuery={term}
           matchRefs={matchRefs}
-          setMessages={setMessages}
-          onError={setError}
           onFocusMap={onFocusMap}
         />
 {!term && !history.cached && !blocked && messages.at(-1)?.senderId && messages.at(-1)?.senderId !== me ? (
