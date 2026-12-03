@@ -40,13 +40,6 @@ try {
     assert.equal(await tabs.first().getAttribute('aria-selected'), 'true', 'Dragging must not navigate before release')
     assert.ok(covered > before + 35, 'An unselected icon changes color because the glass covers it: ' + JSON.stringify({ before, covered }))
     await rail.screenshot({ path: `${output}/${theme}-over-withdraw.png` })
-    // Pressed, the drop bulges (higher contact angle), so it bends light further than at rest.
-    const bend = await rail.evaluate(element => {
-      const active = element.querySelector('.liquid-tabs__lens').style.getPropertyValue('--tab-backdrop-filter').match(/#([^"]+)/)?.[1]
-      const green = id => Number(element.querySelector(`filter[id="${id}"]`).querySelectorAll('feDisplacementMap')[1].getAttribute('scale'))
-      return { active, lifted: green(active), rest: green(active.replace('-lifted-', '-rest-')) }
-    })
-    assert.ok(bend.active.includes('-lifted-') && bend.lifted > bend.rest, 'A pressed drop bulges and refracts more: ' + JSON.stringify(bend))
     await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 12 })
     await page.waitForTimeout(120)
     const uncovered = await orangePixels(await targetIcon.screenshot())

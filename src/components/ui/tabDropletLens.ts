@@ -1,14 +1,11 @@
-const svg = 'http://www.w3.org/2000/svg'
+/** Optics of a water drop resting on the tab labels. Pure functions: the WebGL renderer
+ * samples the radial profile they produce. */
 
-/** A sessile water drop shaped like the tab capsule: a spherical-cap cross-section swept
- * along the capsule's axis. Its only free parameter is the contact angle with the surface. */
-export type DropletShape = {
-  /** Contact angle in degrees: higher means a taller, more bulging drop. */
-  contactAngle: number
-}
+/** Contact angle in degrees: higher means a taller, more bulging drop. Water beads on a
+ * hydrophobic surface at 100–150°. */
+export type DropletShape = { contactAngle: number }
 
-/** Refractive index of liquid water at 20 °C (IAPWS / CRC tables): 404 nm 1.3432,
- * 589 nm 1.3334, 633 nm 1.3321. Interpolated in wavelength for the samples below. */
+/** Refractive index of liquid water at 20 °C (IAPWS / CRC tables), interpolated in wavelength. */
 const WATER = [[404, 1.34315], [486, 1.3371], [589, 1.33336], [633, 1.33211], [656, 1.3311]] as const
 export function waterIndex(nm: number) {
   for (let i = 1; i < WATER.length; i++) {
@@ -18,86 +15,49 @@ export function waterIndex(nm: number) {
   return WATER[WATER.length - 1][1]
 }
 
-/** Red, green and blue primaries: water's real dispersion is ~3% of the bend, so three
- * wavelengths already land within a fraction of a pixel of each other. */
-const SAMPLES = [
-  { nm: 620, matrix: '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0' },
-  { nm: 540, matrix: '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0' },
-  { nm: 460, matrix: '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0' },
-] as const
+/** Wavelengths standing for the red, green and blue output channels. */
+export const CHANNEL_WAVELENGTHS = [620, 540, 460] as const
 
-type Field = { href: string; scale: number }
+/** Radius of the sphere the drop is cut from, given the drop's outline radius seen from above.
+ * Up to 90° the outline is the contact circle; past 90° the drop overhangs and the outline is
+ * the sphere's equator. */
+export const dropSphereRadius = (outline: number, contactAngleRad: number) =>
+  contactAngleRad < Math.PI / 2 ? outline / Math.sin(contactAngleRad) : outline
 
-/** Where the eye, looking straight down, sees the surface through the drop. For each point:
- * the cap's normal, Snell refraction of the view ray into water of index `ior`, and the
- * travel through the drop's local thickness down to the printed surface. */
-export function dropletField(width: number, height: number, shape: DropletShape, ior: number, density = 2): Field | null {
-  const w = Math.max(1, Math.round(width * density)), h = Math.max(1, Math.round(height * density))
-  const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
-  const a = height / 2, half = Math.max(0, width / 2 - a)
-  const angle = shape.contactAngle * Math.PI / 180
-  const sphere = a / Math.sin(angle), base = sphere * Math.cos(angle), eta = 1 / ior
-  const offsets = new Float32Array(w * h * 2)
-  let peak = 0
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const px = (i + .5) / density - width / 2, py = (j + .5) / density - height / 2
-    // Distance from the capsule's axis segment: the drop is a cap of a sphere around it.
-    const qx = px - Math.max(-half, Math.min(half, px)), qy = py, r = Math.hypot(qx, qy)
-    if (r >= a) continue
-    const s = Math.sqrt(sphere * sphere - r * r), thickness = s - base
-    // Unit outward normal of the sphere at this point; view ray is (0, 0, -1).
-    const nx = qx / sphere, ny = qy / sphere, nz = s / sphere
-    const cosT = Math.sqrt(Math.max(0, 1 - eta * eta * (1 - nz * nz)))
-    const k = eta * nz - cosT // refract(): t = eta·v + k·n, with v = (0, 0, -1)
-    const tx = k * nx, ty = k * ny, tz = -eta + k * nz
-    const ox = tx / -tz * thickness, oy = ty / -tz * thickness
-    const index = (j * w + i) * 2
-    offsets[index] = ox; offsets[index + 1] = oy
-    peak = Math.max(peak, Math.abs(ox), Math.abs(oy))
-  }
-  const scale = Math.max(1, peak * 2.04)
-  const image = ctx.createImageData(w, h)
-  for (let n = 0; n < w * h; n++) {
-    image.data[n * 4] = Math.round((.5 + offsets[n * 2] / scale) * 255)
-    image.data[n * 4 + 1] = Math.round((.5 + offsets[n * 2 + 1] / scale) * 255)
-    image.data[n * 4 + 2] = 128; image.data[n * 4 + 3] = 255
-  }
-  ctx.putImageData(image, 0, 0)
-  return { href: canvas.toDataURL('image/png'), scale }
+/** Ray trace in the drop's radial cross-section (the capsule is a circle swept along its axis,
+ * and each cap is rotationally symmetric, so every view ray stays in one radial plane).
+ * Returns the radial position where the ray looking straight down at radius `r` meets the
+ * printed surface: refraction into the water at the top, then either the floor directly or,
+ * under an overhang, a second refraction out through the drop's underside (or total internal
+ * reflection) before reaching the floor. */
+export function dropLanding(r: number, sphere: number, contactAngleRad: number, ior: number) {
+  const centre = -sphere * Math.cos(contactAngleRad) // sphere centre height above the floor
+  const top = centre + Math.sqrt(Math.max(0, sphere * sphere - r * r))
+  const nx = r / sphere, nz = (top - centre) / sphere
+  const eta = 1 / ior
+  const k = eta * nz - Math.sqrt(Math.max(0, 1 - eta * eta * (1 - nz * nz)))
+  let tx = k * nx, tz = -eta + k * nz
+  const toFloor = top / -tz
+  const toSphere = -2 * (r * tx + (top - centre) * tz)
+  if (!(toSphere > 1e-6 && toSphere < toFloor)) return r + toFloor * tx
+  const qx = r + toSphere * tx, qz = top + toSphere * tz
+  const mx = qx / sphere, mz = (qz - centre) / sphere
+  const cosine = mx * tx + mz * tz, inside = 1 - ior * ior * (1 - cosine * cosine)
+  if (inside < 0) { tx -= 2 * cosine * mx; tz -= 2 * cosine * mz } // total internal reflection
+  else { const c = ior * cosine - Math.sqrt(inside); tx = ior * tx - c * mx; tz = ior * tz - c * mz }
+  return tz < -1e-4 ? qx + qz / -tz * tx : qx
 }
 
-/** SVG filters keyed by lens size and shape name; the backdrop is sampled once per wavelength. */
-export function createDropletLensFilters(defs: SVGDefsElement, prefix: string) {
-  const filters = new Map<string, SVGFilterElement>()
-  const set = (node: Element, attributes: Record<string, string | number>) =>
-    Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)))
-  const acquire = (width: number, height: number, name: string, shape: DropletShape) => {
-    const id = `${prefix}droplet-${name}-${width}x${height}`
-    if (filters.has(id)) return id
-    const filter = document.createElementNS(svg, 'filter')
-    set(filter, { id, x: 0, y: 0, width: 1, height: 1, filterUnits: 'objectBoundingBox', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })
-    for (const [index, { nm, matrix }] of SAMPLES.entries()) {
-      const field = dropletField(width, height, shape, waterIndex(nm))
-      if (!field) return null
-      const map = document.createElementNS(svg, 'feImage')
-      set(map, { href: field.href, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: `field-${index}` })
-      const warp = document.createElementNS(svg, 'feDisplacementMap')
-      set(warp, { in: 'SourceGraphic', in2: `field-${index}`, scale: field.scale, xChannelSelector: 'R', yChannelSelector: 'G', result: `warp-${index}` })
-      const tone = document.createElementNS(svg, 'feColorMatrix')
-      set(tone, { in: `warp-${index}`, type: 'matrix', values: matrix, result: `wave-${index}` })
-      filter.append(map, warp, tone)
-    }
-    // Disjoint channels; the arithmetic sum recombines them.
-    for (const [first, second, result] of [['wave-0', 'wave-1', 'sum-1'], ['sum-1', 'wave-2', 'sum-2']]) {
-      const sum = document.createElementNS(svg, 'feComposite')
-      set(sum, { in: first, in2: second, operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result })
-      filter.append(sum)
-    }
-    defs.append(filter); filters.set(id, filter)
-    return id
+/** Landing radius per channel, as a fraction of the outline radius, sampled at `size` evenly
+ * spaced radii from the centre (0) to the rim (1). Interleaved RGBA for a float texture. */
+export function dropProfile(shape: DropletShape, size = 256) {
+  const angle = shape.contactAngle * Math.PI / 180, sphere = dropSphereRadius(1, angle)
+  const iors = CHANNEL_WAVELENGTHS.map(waterIndex)
+  const data = new Float32Array(size * 4)
+  for (let i = 0; i < size; i++) {
+    const r = Math.min(i / (size - 1), .9999)
+    iors.forEach((ior, c) => { data[i * 4 + c] = dropLanding(r, sphere, angle, ior) })
+    data[i * 4 + 3] = 1
   }
-  const release = (id: string) => { filters.get(id)?.remove(); filters.delete(id) }
-  return { acquire, release, clear: () => { filters.forEach(node => node.remove()); filters.clear() } }
+  return data
 }

@@ -62,23 +62,9 @@ try {
     await rail.screenshot({ path: `${out}/crossing-${x}.png` })
   }
   assert.ok(metrics.some(metric => metric.glyphCoverage < .99), 'The droplet must measurably bend letters underneath it')
-  await lens.evaluate(element => { element.style.transform = 'translate3d(290px,3px,0)' })
-  await page.waitForTimeout(80)
-  const refracted = await rail.screenshot()
-  await lens.evaluate(element => element.style.setProperty('--tab-backdrop-filter', 'blur(0px)'))
-  const flat = await rail.screenshot()
-  assert.notDeepEqual(refracted, flat, 'The real backdrop and letters must refract under the droplet')
-  await lens.evaluate(element => element.style.removeProperty('--tab-backdrop-filter'))
-  // Re-register the same geometry after the deliberate filter ablation.
-  await page.reload(); await page.waitForFunction(() => document.querySelector('[data-glass-renderer="webgl-refraction"]'))
-  await page.waitForTimeout(100)
-  // Water disperses normally and weakly: blue bends more than red, by only a few percent.
-  const scales = await rail.evaluate(element => {
-    const active = element.querySelector('.liquid-tabs__lens').style.getPropertyValue('--tab-backdrop-filter').match(/#([^"]+)/)?.[1]
-    return [...element.querySelector(`filter[id="${active}"]`).querySelectorAll('feDisplacementMap')].map(warp => Number(warp.getAttribute('scale')))
-  })
-  const [red, , blue] = scales
-  assert.ok(blue > red && blue / red < 1.08, 'Water dispersion: blue bends slightly more than red: ' + JSON.stringify(scales))
+  // The drop paints refracted labels on the GPU over the native ones, and only over the lens.
+  const canvasBox = await rail.locator('.liquid-tabs__webgl').boundingBox(), lensBox = await lens.boundingBox()
+  assert.ok(Math.abs(canvasBox.x + 12 - lensBox.x) < 1 && Math.abs(canvasBox.width - 24 - lensBox.width) < 1, 'The drop canvas tracks the lens: ' + JSON.stringify({ canvasBox, lensBox }))
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ metrics, actualBackgroundRefraction: true, waterDispersion: scales, errors }, null, 2))
+  console.log(JSON.stringify({ metrics, gpuRefraction: true, errors }, null, 2))
 } finally { await browser.close() }

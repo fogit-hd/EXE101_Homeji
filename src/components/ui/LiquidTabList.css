@@ -256,19 +256,15 @@ html[data-theme='dark'] #root .liquid-tabs > .liquid-tabs__lens {
 }
 #root .liquid-tabs__lens::before { display: none; }
 
-/* Ink belongs underneath the water droplet, so the curved shoulder refracts it. */
+/* The HTML labels stay underneath; the WebGL drop paints its refraction of them on top. */
 #root .liquid-tabs[data-glass-webgl] > button[role='tab'] { opacity: 1 !important; z-index: 1 !important; }
 #root .liquid-tabs[data-glass-renderer='webgl-refraction'] > button[role='tab'] { color: var(--tabs-muted-ink); font-weight: 550; letter-spacing: normal; }
-.liquid-tabs__ink { position:absolute; left:0; top:0; pointer-events:none; z-index:2; color:var(--tabs-ink); }
-.liquid-tabs__ink[hidden] { display:none; }
-.liquid-tabs__ink-label { position:absolute; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; white-space:nowrap; color:var(--tabs-ink); }
-.liquid-tabs__ink-label img { flex-shrink:0; }
+.liquid-tabs__ink-probe { color: var(--tabs-ink); }
 #root .liquid-tabs[data-glass-renderer='webgl-refraction'] > .liquid-tabs__lens,
 #root .liquid-tabs[data-glass-renderer='webgl-refraction'] > .liquid-tabs__lens[data-glass-interacting] {
   opacity: 1; z-index: 3 !important; background: transparent !important;
   border-color: transparent !important; box-shadow: none !important;
-  -webkit-backdrop-filter: var(--tab-backdrop-filter, blur(0px)) !important;
-  backdrop-filter: var(--tab-backdrop-filter, blur(0px)) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 #root .liquid-tabs[data-glass-webgl] > .liquid-tabs__webgl {
   inset: auto; z-index: 4; border-radius: 0; max-width: none; max-height: none;
