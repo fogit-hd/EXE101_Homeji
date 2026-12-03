@@ -1695,3 +1695,7 @@ html:root #root .map-messages .map-messages__row .map-messages__tag.is-wanted {
 .map-messages__topics .choice-picker { min-width: 0; width: 100%; }
 .map-messages__topics small { display: block; margin-top: 5px; color: var(--text-secondary, #69727d); font-size: 12px; }
 .map-messages__topic-count { color: var(--text-secondary, #69727d); font-size: 12px; }
+
+.map-messages__receipt { grid-column: 2; justify-self: end; font-size: 11px; color: var(--mm-muted); }
+.map-messages__reply-reminder { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px; font-size: 12px; color: var(--mm-muted); }
+.map-messages__reply-reminder button { flex-shrink: 0; border: 0; border-radius: 8px; background: var(--mm-mint); color: var(--mm-ink); padding: 6px 10px; font: inherit; cursor: pointer; }

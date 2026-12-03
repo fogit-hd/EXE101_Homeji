@@ -1,3 +1,4 @@
+export const CONVERSATION_RECEIPT_CHANGED = 'homeji:conversation-receipt-changed'
 export const CONVERSATION_ATTACHMENT_DELETED = 'homeji:conversation-attachment-deleted'
 export const CONVERSATION_READ = 'homeji:conversation-read'
 

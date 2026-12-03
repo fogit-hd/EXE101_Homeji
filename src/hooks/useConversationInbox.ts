@@ -40,7 +40,7 @@ export function useConversationInbox(ownerId: string | null, cacheOwnerId: strin
         throw error
       }
     },
-    refetchOnMount: 'always',
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
   })
   const refresh = useCallback(() => {

@@ -1,3 +1,4 @@
+import { MessageReceipt } from './MessageReceipt'
 import { Fragment, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { MessageAttachmentStatus, type PostMessage } from '../../../api'
@@ -119,6 +120,7 @@ export function MessagesTimeline({
                 ) : null}
                 </div>
                 {!joinsNext ? <time dateTime={m.sentAt}>{clock(m.sentAt)}</time> : null}
+                {mine && idx === messages.length - 1 && !searchQuery && !history.cached && currentUserId ? <MessageReceipt message={m} ownerId={currentUserId} /> : null}
               </motion.div>
               </Fragment>
             )

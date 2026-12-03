@@ -847,3 +847,9 @@ export const generateRentalDraft = (facts: import('../lib/rentalDraft').RentalDr
     timeoutMs: AI_REQUEST_TIMEOUT_MS,
     method: 'POST', body: facts, signal,
   })
+
+export type ConversationReceipt = { deliveredAt: string | null; deliveredMessageId: string | null; readAt: string | null; readMessageId: string | null }
+export const getConversationReceipt = (id: string, signal: AbortSignal) =>
+  apiRequest<ConversationReceipt>(`/api/conversations/${encodeURIComponent(id)}/receipt`, { signal })
+export const markConversationDelivered = (id: string, messageId: string, signal: AbortSignal) =>
+  apiRequest<void>(`/api/conversations/${encodeURIComponent(id)}/delivered`, { method: 'PUT', body: { messageId }, signal })

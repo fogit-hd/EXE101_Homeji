@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useLayoutEffect, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
-  ApiRequestError, getConversationAttachmentDeletions, getConversationMessagePage, markConversationRead,
+  ApiRequestError, markConversationDelivered, getConversationAttachmentDeletions, getConversationMessagePage, markConversationRead,
   MessageAttachmentStatus, NotificationType, type ConversationAttachmentDeletion, type MessagePageCursor,
   type Notification, type PostMessage,
 } from '../api'
@@ -12,7 +13,8 @@ import { readChatSnapshot, removeChatSnapshot, writeChatSnapshot } from '../lib/
 
 const pageSize = 40
 const fallbackPollMs = 20_000
-const emptyState = { key: '', error: '', olderError: '', headId: '', hasOlder: false, loadingOlder: false, cached: false }
+type ThreadSnapshot = { messages: PostMessage[]; headId: string; before: MessagePageCursor | null; verifiedAt: number; readHeadId: string }
+const emptyState = { readError: '', key: '', error: '', olderError: '', headId: '', hasOlder: false, loadingOlder: false, cached: false }
 type Commands = {
   retry: () => void
   loadOlder: () => void
@@ -54,6 +56,7 @@ export function useIncomingConversationMessages({
   refreshInbox: () => void
   onRead: (conversationId: string, unreadCount: number) => void
 }) {
+  const queryClient = useQueryClient()
   const key = ownerId && conversationId ? ownerId + ':' + conversationId : ''
   const [state, setState] = useState(emptyState)
   const [deleted, setDeleted] = useState<{ key: string; ids: ReadonlySet<string> }>()
@@ -75,8 +78,11 @@ export function useIncomingConversationMessages({
     let cachedIds: Set<string> | undefined
     let denied = false
     let initialized = false
+    const memoryKey = ['conversation-thread', ownerId, conversationId] as const
+    const memory = conversationId ? queryClient.getQueryData<ThreadSnapshot>(memoryKey) : undefined
+    let verifiedAt = memory?.verifiedAt ?? 0
     let headId = ''
-    let acknowledged = ''
+    let acknowledged = memory?.readHeadId ?? ''
     let acknowledging = false
     let pendingRead = ''
     let readRetry: ReturnType<typeof setTimeout> | undefined
@@ -130,9 +136,12 @@ export function useIncomingConversationMessages({
         const read = await markConversationRead(conversationId, messageId, signal)
         if (!current()) return
         acknowledged = messageId
+        queryClient.setQueryData<ThreadSnapshot>(memoryKey, previous => previous ? { ...previous, readHeadId: messageId } : previous)
+        update({ readError: '' })
         onRead(conversationId, read.unreadCount)
-        if (read.notificationsChanged) window.dispatchEvent(new CustomEvent(CONVERSATION_READ, { detail: { ownerId, conversationId } }))
+        window.dispatchEvent(new CustomEvent(CONVERSATION_READ, { detail: { ownerId, conversationId } }))
       } catch {
+        update({ readError: 'Chưa lưu được trạng thái đã xem. Hãy kiểm tra kết nối hoặc mở lại hội thoại.' })
         if (retry && current()) {
           clearTimeout(readRetry)
           readRetry = setTimeout(() => { void acknowledge(messageId, false) }, 2_000)
@@ -195,7 +204,10 @@ export function useIncomingConversationMessages({
         if (initialized && nextHeadId !== headId) refreshInbox()
         initialized = true
         headId = nextHeadId
+        if (nextHeadId) void markConversationDelivered(conversationId, nextHeadId, signal).catch(() => {})
+        verifiedAt = Date.now()
         merge(pages)
+        queryClient.setQueryData<ThreadSnapshot>(memoryKey, { messages: mergeConversationMessages(loadedMessages.current.filter(message => message.conversationId === conversationId), pages).slice(-pageSize), headId, before: latest.nextCursor, verifiedAt, readHeadId: acknowledged })
         update({ error: '', headId, hasOlder: Boolean(before), cached: false })
         if (checkAttachments) await syncAttachments().catch(() => { verifyAttachments = true })
       } catch (error) {
@@ -244,12 +256,23 @@ export function useIncomingConversationMessages({
       loadOlder: () => { void loadOlder() },
       acknowledge: messageId => { void acknowledge(messageId) },
       persist: rows => {
+        if (headId && !rows.some(message => message.id === headId && message.conversationId === conversationId)) return
+        const saved = rows.filter(message => message.conversationId === conversationId).slice(-pageSize)
+        const savedBefore = before && saved.length ? { id: saved[0].id, sentAt: saved[0].sentAt } : null
+        if (current() && initialized && conversationId) queryClient.setQueryData<ThreadSnapshot>(memoryKey, { messages: saved, headId, before: savedBefore, verifiedAt, readHeadId: acknowledged })
         if (current() && initialized && slot && !denied) {
           void writeChatSnapshot(ownerId, slot, rows.filter(message => message.conversationId === conversationId).slice(-pageSize))
         }
       },
     }
-    if (slot) {
+    if (memory) {
+      initialized = true
+      headId = memory.headId
+      before = memory.before
+      merge(memory.messages)
+      update({ headId, hasOlder: Boolean(before), cached: false, error: '' })
+    }
+    if (slot && !memory) {
       void Promise.resolve().then(() => readChatSnapshot<PostMessage[]>(ownerId, slot)).then(snapshot => {
         if (!current() || initialized || denied) return
         if (snapshot?.length) {
@@ -262,7 +285,7 @@ export function useIncomingConversationMessages({
         }
       })
     }
-    void refresh()
+    if (!memory || Date.now() - memory.verifiedAt >= 30_000) void refresh()
     window.addEventListener(NOTIFICATION_RECEIVED, receive)
     window.addEventListener(NOTIFICATION_CONNECTED, recover)
     window.addEventListener(CONVERSATION_ATTACHMENT_DELETED, receiveDeletion)
@@ -283,7 +306,7 @@ export function useIncomingConversationMessages({
       window.removeEventListener('focus', recover)
       document.removeEventListener('visibilitychange', recover)
     }
-  }, [conversationId, ownerId, cacheOwnerId, setMessages, refreshInbox, onRead, key])
+  }, [conversationId, ownerId, cacheOwnerId, setMessages, refreshInbox, onRead, key, queryClient])
 
   useEffect(() => {
     commands.current?.persist(messages)
@@ -291,6 +314,7 @@ export function useIncomingConversationMessages({
 
   const acknowledge = useCallback((messageId: string) => commands.current?.acknowledge(messageId), [])
   return {
+    readError: state.key === key ? state.readError : '',
     loading: Boolean(key && state.key !== key),
     error: state.key === key ? state.error : '',
     olderError: state.key === key ? state.olderError : '',

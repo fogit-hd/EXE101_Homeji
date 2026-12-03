@@ -14,7 +14,7 @@ try{
  const errors=[];const page=await context.newPage();await page.clock.install();page.on('pageerror',e=>errors.push(e.message))
  await context.route('**/api/**',async r=>{
   const path=new URL(r.request().url()).pathname;if(!path.startsWith('/api/'))return r.continue()
-  if(path==='/api/conversations'){inboxReads++;return r.fulfill({json:['thread-a','thread-b'].map((id,i)=>({id,otherParticipantId:'peer',otherParticipantName:i?'Peer B':'Peer A',subjectType:0,subjectId:'item',updatedAt:'2026-11-01T04:00:00Z',unreadCount:0,lastMessage:messages[id].at(-1)?.body??''}))})}
+  if(path==='/api/conversations'){inboxReads++;return r.fulfill({json:['thread-a','thread-b'].map((id,i)=>({id,otherParticipantId:i?'peer-b':'peer',otherParticipantName:i?'Peer B':'Peer A',subjectType:0,subjectId:'item',updatedAt:'2026-11-01T04:00:00Z',unreadCount:0,lastMessage:messages[id].at(-1)?.body??''}))})}
   if(path.endsWith('/read'))return r.fulfill({json:{unreadCount:0,notificationsChanged:false}}); const match=path.match(/^\/api\/conversations\/(.+)\/messages(?:\/page)?$/);if(match){reads++;if(failMessages)return r.fulfill({status:503,json:{title:'Fixture offline'}});if(holdA&&match[1]==='thread-a'){const snapshot=[...messages['thread-a']];markStarted();await new Promise(resolve=>{releaseA=resolve});return r.fulfill({json:{items:snapshot,nextCursor:null}})}return r.fulfill({json:{items:messages[match[1]],nextCursor:null}})}
   return r.fulfill({json:[]})
  })

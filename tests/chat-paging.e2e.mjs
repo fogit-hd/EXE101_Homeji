@@ -60,7 +60,7 @@ async function fixture(browser, base, { legacy = false, network = false, total =
   const controls = { holdRead: null, tombstones: [], holdInbox: null }
   function inbox(id, name) {
     const latest = threads[id].at(-1)
-    return { id, otherParticipantId: 'peer', otherParticipantName: name, subjectType: 0, subjectId: 'room', createdAt: latest.sentAt,
+    return { id, otherParticipantId: id === 'thread-a' ? 'peer' : 'peer-b', otherParticipantName: name, subjectType: 0, subjectId: 'room', createdAt: latest.sentAt,
       updatedAt: latest.sentAt, lastMessage: latest.body, unreadCount: 0 }
   }
   await context.route('**/api/**', async route => {
@@ -155,7 +155,8 @@ try {
   assert.ok(await page.locator('.map-messages__bubbles').evaluate(node => node.scrollTop > 0), 'Prepending history must preserve the viewport position')
   assert.equal(logs.older, 1)
 
-  await page.getByRole('button', { name: 'Tìm kiếm tin nhắn' }).click()
+  await page.getByRole('button', { name: 'Thêm tùy chọn', exact: true }).click()
+  await page.getByRole('button', { name: 'Tìm trong cuộc trò chuyện', exact: true }).click()
   await page.getByRole('textbox', { name: 'Tìm kiếm theo từ khóa trong hội thoại' }).fill('Old needle')
   await rows.getByText(/Old needle/).waitFor()
   assert.equal(await rows.count(), 1)
@@ -175,12 +176,12 @@ try {
   await page.getByText('Tệp đã được người gửi xóa').waitFor({ state: 'attached' })
   assert.equal(logs.legacy, 0)
 
-  await page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).click()
+  await page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).press('Enter')
   let releaseInbox
   controls.holdInbox = new Promise(resolve => { releaseInbox = resolve })
-  await page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).click()
+  await page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).press('Enter')
   await page.locator('.map-messages__row').filter({ hasText: lastName }).waitFor({ timeout: 2_000 })
-  await page.getByRole('button', { name: 'Đổi tài khoản kiểm thử' }).click()
+  await page.getByRole('button', { name: 'Đổi tài khoản kiểm thử' }).press('Enter')
   assert.equal(await page.locator('.map-messages__row').filter({ hasText: lastName }).count(), 0)
   controls.holdInbox = null
   releaseInbox()
@@ -201,8 +202,8 @@ try {
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
         r[name].push(await sample.open())
         payloads[name] = sample.logs.lastPayloadBytes
-        await sample.page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).click()
-        await sample.page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).click()
+        await sample.page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).press('Enter')
+        await sample.page.getByRole('button', { name: 'Hiện hoặc ẩn hộp thư' }).press('Enter')
         r[name + 'Warm'].push(await sample.open())
         assert.deepEqual(sample.errors, [])
         await sample.context.close()

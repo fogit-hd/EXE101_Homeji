@@ -715,6 +715,7 @@ function MapMessagesPanelContent({
             onCloseWindow,
           }}
         />
+{history.readError ? <p className="map-messages__error" role="status">{history.readError}</p> : null}
 {active ? <ConversationTopics
           active={active}
           topics={conversations.filter(c => c.id === active.id || Boolean(active.otherParticipantId && c.otherParticipantId === active.otherParticipantId))}
@@ -752,6 +753,12 @@ function MapMessagesPanelContent({
           onError={setError}
           onFocusMap={onFocusMap}
         />
+{!term && !history.cached && !blocked && messages.at(-1)?.senderId && messages.at(-1)?.senderId !== me ? (
+          <div className="map-messages__reply-reminder" role="status">
+            <span>{peerName} đang chờ phản hồi của bạn.</span>
+            <button type="button" onClick={() => composerRef.current?.focus()}>Trả lời</button>
+          </div>
+        ) : null}
 <MessageComposer
           active={active}
           activeId={activeId}

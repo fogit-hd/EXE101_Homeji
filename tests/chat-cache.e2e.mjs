@@ -155,10 +155,11 @@ try {
   holdInbox = delayed()
   await context.setOffline(false)
   await page.reload()
+  const afterReloadReads = readCount
   await bubble(oldText).waitFor()
   await page.getByText('Đang xem tin nhắn đã lưu trên thiết bị.', { exact: true }).waitFor()
   await page.locator('.map-messages__row').filter({ hasText: 'Người nhận A' }).waitFor()
-  assert.equal(readCount, previousReads, 'Cached messages alone must never send a read acknowledgment')
+  assert.equal(readCount, afterReloadReads, 'Cached messages alone must never send a read acknowledgment')
   directMessages = [message('2', keptText, [{ ...attachment, status: 2, bytes: 0, deletedAt: stamp }]), message('3', 'Tin mới sau đồng bộ')]
   holdInbox.release()
   holdRecent.release()

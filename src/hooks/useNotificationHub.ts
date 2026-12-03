@@ -7,7 +7,7 @@ import {
   LogLevel,
 } from '@microsoft/signalr'
 import { NOTIFICATION_RECEIVED, NOTIFICATION_CONNECTED } from '../lib/sellerOrderAlerts'
-import { CONVERSATION_ATTACHMENT_DELETED, setNotificationConnection } from '../lib/conversationRealtime'
+import { CONVERSATION_ATTACHMENT_DELETED, CONVERSATION_RECEIPT_CHANGED, CONVERSATION_READ, setNotificationConnection } from '../lib/conversationRealtime'
 import type { ConversationAttachmentDeletion } from '../api/types'
 import type { Notification } from '../api/types'
 import { getApiBaseUrl, getStoredSession } from '../api/client'
@@ -91,6 +91,12 @@ export function useNotificationHub({ enabled = true, onNotification }: Options) 
         window.dispatchEvent(new CustomEvent(NOTIFICATION_RECEIVED, { detail: { ownerId: getStoredSession()?.userId, notification: payload } }))
       }
     })
+    connection.on('conversationReceiptChanged', (payload: { conversationId: string; readerId: string; isRead: boolean }) => {
+      if (!isCurrent()) return
+      const ownerId = getStoredSession()?.userId
+      window.dispatchEvent(new CustomEvent(CONVERSATION_RECEIPT_CHANGED, { detail: { ...payload, ownerId } }))
+      if (payload.isRead && payload.readerId === ownerId) window.dispatchEvent(new CustomEvent(CONVERSATION_READ, { detail: { ownerId, conversationId: payload.conversationId } }))
+    })
     connection.on('conversationAttachmentDeleted', (payload: ConversationAttachmentDeletion & { conversationId: string }) => {
       if (isCurrent()) window.dispatchEvent(new CustomEvent(CONVERSATION_ATTACHMENT_DELETED, {
         detail: { ...payload, ownerId: getStoredSession()?.userId },
@@ -129,6 +135,7 @@ export function useNotificationHub({ enabled = true, onNotification }: Options) 
       window.removeEventListener(AUTH_EXPIRED_EVENT, stopForExpiredSession)
       connection.off('notificationReceived')
       connection.off('conversationAttachmentDeleted')
+      connection.off('conversationReceiptChanged')
       connection.off('sessionTerminated')
       connectionRef.current = null
       void (async () => {
