@@ -17,27 +17,22 @@ html:root #root .hj-header .hj-post-cta {
   color: var(--action-on-primary);
   box-shadow: none;
 }
-html:root #root .hj-header .hj-search__field {
-  height: 48px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  box-shadow: none;
-  backdrop-filter: none;
+/* One rounded search surface across the header and the mobile search sheet. */
+:is(html:root #root .hj-header, html:root body .hj-search-sheet) .hj-search__field {
+  height: 50px; gap: 6px; padding: 0 4px 0 14px;
+  border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface-muted); box-shadow: none; backdrop-filter: none;
 }
-html:root #root .hj-header .hj-search__field:focus-within {
-  border-color: var(--focus-ring);
-  box-shadow: none;
+:is(html:root #root .hj-header, html:root body .hj-search-sheet) .hj-search__field:focus-within {
+  border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--action-soft);
 }
-html:root #root .hj-header .hj-search__submit {
-  height: 36px;
-  min-width: 90px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--action-primary);
-  color: var(--action-on-primary);
-  box-shadow: none;
+:is(html:root #root .hj-header, html:root body .hj-search-sheet) .hj-search__submit {
+  height: 40px; min-width: 40px; width: 40px; padding: 0;
+  border: 0; border-radius: 10px; background: var(--action-primary);
+  color: var(--action-on-primary); box-shadow: none;
 }
+:is(html:root #root .hj-header, html:root body .hj-search-sheet) .hj-search__input { height: 40px; }
+:is(html:root #root .hj-header, html:root body .hj-search-sheet) .hj-search__input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
 html:root #root .hj-logo__word { font-size: var(--fs-2xl); letter-spacing: -.04em; }
 html:root #root .hj-logo__mark { width: 38px; height: 38px; }
 html:root #root .hj-actions { gap: 6px; }
