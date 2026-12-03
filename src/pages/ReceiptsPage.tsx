@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ArrowLeft, ChevronLeft, ChevronRight, Download, FileText, RefreshCw, Search, X } from 'lucide-react'
 import { WALLET_HISTORY_PATH } from '../lib/marketplaceNavigation'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -44,11 +44,14 @@ function OwnedReceiptsPage({ admin }: { admin: boolean }) {
   const [refresh, setRefresh] = useState(0)
   const [selected, setSelected] = useState<TransactionReceipt | null>(null)
   const previewHeading = useRef<HTMLHeadingElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!selected) return
+    const receiptDialog = dialog.current
+    receiptDialog?.showModal()
     previewHeading.current?.focus({ preventScroll: true })
-    previewHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    return () => receiptDialog?.close()
   }, [selected])
   useEffect(() => {
     const controller = new AbortController()
@@ -87,44 +90,65 @@ function OwnedReceiptsPage({ admin }: { admin: boolean }) {
       setError(getErrorMessage(err, 'Không tải được biên nhận PDF. Vui lòng thử lại.'))
     } finally { setDownloading(false) }
   }
-  return <div className="container page receipts-page" data-glass-exclude>
-    <header className="receipts-page__header"><div>
-      <h1 className="page-title">{admin ? 'Thanh toán & biên nhận' : 'Lịch sử thanh toán & biên nhận'}</h1><p>Xem lại biên nhận và trạng thái gửi email tại một nơi.</p></div>
-      {!admin && <div className="receipts-actions"><Link className="btn" to={WALLET_HISTORY_PATH}>Xem lịch sử giao dịch</Link><Link className="btn" to={marketplaceHref('wallet')}>Về ví Homeji →</Link></div>}</header>
-    {admin && <form className="receipts-toolbar" onSubmit={event => { event.preventDefault(); setQuery(keyword.trim()); load(1) }}>
-      <label htmlFor="receipt-search">Tên khách hàng, mã giao dịch hoặc nội dung</label>
-      <input id="receipt-search" className="form-input" type="search" maxLength={100} value={keyword} onChange={event => setKeyword(event.target.value)} />
-      <button className="btn" disabled={loading}>Tìm biên nhận</button>
+  function closePreview() {
+    setSelected(null)
+    opener.current?.focus()
+  }
+  return <div className="receipts-page" data-glass-exclude>
+    <header className="receipts-page__header">
+      <div className="receipts-heading">
+        {!admin && <Link className="receipts-back" to={marketplaceHref('wallet')}><ArrowLeft size={16} /> Ví Homeji</Link>}
+        <h1>{admin ? 'Thanh toán & biên nhận' : 'Thanh toán'}</h1>
+        <p>{admin ? 'Tra cứu và tải biên nhận giao dịch của khách hàng.' : 'Lịch sử giao dịch và biên nhận của bạn.'}</p>
+      </div>
+      <button type="button" className="receipts-button receipts-button--icon" aria-label="Tải lại danh sách" title="Tải lại danh sách" disabled={loading} onClick={() => load(page)}><RefreshCw size={17} /></button>
+    </header>
+    <div className="receipts-tabs">
+      <span aria-current="page">Biên nhận</span>
+      {!admin && <Link to={WALLET_HISTORY_PATH}>Lịch sử ví <ArrowUpRight size={14} /></Link>}
+    </div>
+    {admin && <form className="receipts-search" onSubmit={event => { event.preventDefault(); setQuery(keyword.trim()); load(1) }}>
+      <Search size={18} aria-hidden="true" />
+      <label className="sr-only" htmlFor="receipt-search">Tên khách hàng, mã giao dịch hoặc nội dung</label>
+      <input id="receipt-search" type="search" maxLength={100} placeholder="Tìm khách hàng, mã giao dịch hoặc nội dung…" value={keyword} onChange={event => setKeyword(event.target.value)} />
+      <button className="receipts-button" disabled={loading}>Tìm biên nhận</button>
     </form>}
-    <div className="receipts-toolbar"><p>Thời gian Việt Nam (UTC+7) · Không phải hóa đơn thuế/VAT.</p>
-      <button type="button" className="btn" disabled={loading} onClick={() => load(page)}>Tải lại danh sách</button></div>
     {error && <p role="alert" className="receipts-error">{error}</p>}
-    {loading ? <p role="status">Đang tải biên nhận…</p> : !error && items.length === 0 ? <p className="receipts-empty">Chưa có biên nhận giao dịch.</p> : null}
+    <div className="receipts-list-heading"><h2>Giao dịch gần đây</h2><span>Giờ Việt Nam · VND</span></div>
+    {loading ? <div className="receipts-loading" role="status"><RefreshCw size={18} /> Đang tải biên nhận…</div> : !error && items.length === 0 ? <div className="receipts-empty"><FileText size={28} /><h2>Chưa có biên nhận giao dịch.</h2><p>Biên nhận sẽ xuất hiện sau khi giao dịch được ghi nhận.</p></div> : null}
     <ul className="receipts-list" aria-label="Danh sách biên nhận">
-      {items.map(receipt => <li key={receipt.id} className={`receipts-list__item${selected?.id === receipt.id ? ' is-selected' : ''}`}>
-        <span className="receipts-list__icon" aria-hidden="true"><ArrowUpRight aria-hidden="true" size={20} style={{ verticalAlign: 'middle' }} /></span>
-        <div><h2>{titles[receipt.event]}</h2>{admin && <p>{receipt.customerName || 'Tài khoản chưa có tên'}</p>}<time dateTime={receipt.issuedAt}>{issuedAt(receipt.issuedAt)}</time>
-          {receipt.emailScheduled && !receipt.emailSentAt ? <p className="receipts-email">{emailStatus(receipt)}</p> : null}</div>
-        <div className="receipts-list__action"><strong>{money.format(receipt.amount)} đ</strong>
-          <button type="button" className="btn" disabled={loading} aria-expanded={selected?.id === receipt.id}
-            onClick={event => { opener.current = event.currentTarget; setSelected(receipt) }}>Xem biên nhận</button></div>
+      {items.map(receipt => <li key={receipt.id}>
+        <button type="button" className="receipts-row" disabled={loading} aria-label="Xem biên nhận" aria-haspopup="dialog"
+          onClick={event => { opener.current = event.currentTarget; setSelected(receipt) }}>
+          <span className="receipts-row__icon" aria-hidden="true">{[1, 5, 7].includes(receipt.event) ? <ArrowDownLeft size={19} /> : <ArrowUpRight size={19} />}</span>
+          <span className="receipts-row__body"><strong>{titles[receipt.event]}</strong><span className="receipts-row__description">{admin ? `${receipt.customerName || 'Tài khoản chưa có tên'} · ` : ''}{receipt.description}</span><time dateTime={receipt.issuedAt}>{issuedAt(receipt.issuedAt)}</time></span>
+          <span className="receipts-row__amount">{money.format(receipt.amount)} <span>đ</span></span>
+          <ChevronRight className="receipts-row__chevron" size={17} aria-hidden="true" />
+        </button>
       </li>)}
     </ul>
-    <nav aria-label="Phân trang biên nhận" className="receipts-actions">
-      <button className="btn" disabled={loading || page === 1} onClick={() => load(page - 1)}>Trang trước</button>
-      <span>Trang {page}</span><button className="btn" disabled={loading || !hasMore} onClick={() => load(page + 1)}>Trang sau</button>
+    <nav aria-label="Phân trang biên nhận" className="receipts-pagination">
+      <span>Trang {page}</span><div>
+        <button className="receipts-button" disabled={loading || page === 1} onClick={() => load(page - 1)}><ChevronLeft size={16} />Trang trước</button>
+        <button className="receipts-button" disabled={loading || !hasMore} onClick={() => load(page + 1)}>Trang sau<ChevronRight size={16} /></button>
+      </div>
     </nav>
-    {selected && <section className="receipts-preview" aria-label="Chi tiết biên nhận">
-      <header><div><h2 ref={previewHeading} tabIndex={-1}>{titles[selected.event]}</h2></div>
-        <button className="btn" onClick={() => { setSelected(null); opener.current?.focus() }}>Đóng chi tiết</button></header>
-      <p className="receipts-preview__amount">{money.format(selected.amount)} đ</p>
-      <dl>{admin && <div><dt>Khách hàng</dt><dd>{selected.customerName || 'Chưa có tên'}<br />{selected.userId}</dd></div>}<div><dt>Thời gian</dt><dd>{issuedAt(selected.issuedAt)}</dd></div>
-        <div><dt>Mã giao dịch</dt><dd>{selected.referenceCode}</dd></div>
-        <div><dt>Mã biên nhận</dt><dd>{selected.id}</dd></div>
-        <div><dt>Nội dung</dt><dd>{selected.description}</dd></div>
-        <div><dt>Email</dt><dd>{emailStatus(selected)}</dd></div></dl>
-      <button className="btn" disabled={downloading} onClick={() => void savePdf(selected)}>{downloading ? 'Đang tải PDF…' : 'Tải bill PDF'}</button>
-      <p className="receipts-preview__note">{selected.event === 3 ? 'Yêu cầu rút tiền chưa xác nhận tiền đã tới tài khoản ngân hàng. ' : ''}Biên nhận giao dịch Homeji không phải hóa đơn thuế/VAT.</p>
-    </section>}
+    <p className="receipts-footnote"><FileText size={14} />Biên nhận Homeji dùng để đối chiếu giao dịch, không phải hóa đơn thuế/VAT.</p>
+    {selected && <dialog ref={dialog} className="receipts-dialog" aria-labelledby="receipt-title" onCancel={event => { event.preventDefault(); closePreview() }} onClick={event => { if (event.target === event.currentTarget) closePreview() }}>
+      <div className="receipts-preview">
+        <header><span className="receipts-preview__label"><FileText size={17} /> Biên nhận giao dịch</span><button type="button" className="receipts-button receipts-button--icon" aria-label="Đóng chi tiết" onClick={closePreview}><X size={19} /></button></header>
+        <div className="receipts-preview__summary"><span className="receipts-preview__event">{titles[selected.event]}</span><h2 id="receipt-title" ref={previewHeading} tabIndex={-1}>{money.format(selected.amount)} <span>đ</span></h2><time dateTime={selected.issuedAt}>{issuedAt(selected.issuedAt)}</time></div>
+        <dl>
+          {admin && <div><dt>Khách hàng</dt><dd>{selected.customerName || 'Chưa có tên'}<small>{selected.userId}</small></dd></div>}
+          <div><dt>Nội dung</dt><dd>{selected.description}</dd></div>
+          <div><dt>Mã giao dịch</dt><dd className="receipts-code">{selected.referenceCode}</dd></div>
+          <div><dt>Mã biên nhận</dt><dd className="receipts-code">{selected.id}</dd></div>
+          <div><dt>Email</dt><dd>{emailStatus(selected)}</dd></div>
+        </dl>
+        {selected.event === 3 && <p className="receipts-preview__note">Yêu cầu rút tiền chưa xác nhận tiền đã tới tài khoản ngân hàng.</p>}
+        {error && <p role="alert" className="receipts-error">{error}</p>}
+        <footer><p>Biên nhận giao dịch Homeji<br />Không phải hóa đơn thuế/VAT.</p><button className="receipts-button receipts-button--primary" disabled={downloading} onClick={() => void savePdf(selected)}><Download size={17} />{downloading ? 'Đang tải PDF…' : 'Tải bill PDF'}</button></footer>
+      </div>
+    </dialog>}
   </div>
 }
