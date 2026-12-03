@@ -1,14 +1,15 @@
 import { createButtonGlassRenderer } from './buttonGlassRenderer'
 import { createButtonPaintReader } from './buttonGlassPaint'
-import { createGlassLensFilters } from './glassLensFilters'
-import { nearestLensRatio } from './glassLensGeometry'
+import { createDropletLensFilters } from './tabDropletLens'
 import { createTabGlassInk } from './tabGlassInk'
-import circle from './liquid-lens-map-1.png'
-import vertical from './liquid-lens-map-stem.png'
-import horizontal from './liquid-lens-map-stem-horizontal.png'
 
-const maps = { capsule: { circle, vertical, horizontal }, bead: { circle, vertical, horizontal } }
 let instanceId = 0
+/** A water droplet on the labels: magnified crown, compressed rim, colour fringes that grow
+ * toward the rim. Pressing or dragging lifts the droplet into a stronger lens. */
+const dropletOptics = {
+  rest: { zoom: 1.08, rim: .22, dispersion: .6 },
+  lifted: { zoom: 1.26, rim: .3, dispersion: .6 },
+} as const
 
 /** The compositor refracts backdrop and ink underneath the droplet; WebGL shades its curved shell. */
 export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
@@ -21,11 +22,12 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
   const svg = document.createElementNS(namespace, 'svg'), defs = document.createElementNS(namespace, 'defs')
   svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false')
   svg.style.position = 'absolute'; svg.style.pointerEvents = 'none'; svg.append(defs)
-  const bank = CSS.supports('backdrop-filter', 'url("#lens")') ? createGlassLensFilters(defs, maps, `tab-backdrop-${++instanceId}-`, { strength: .82, dispersion: .22 }) : null
+  const bank = CSS.supports('backdrop-filter', 'url("#lens")') ? createDropletLensFilters(defs, `tab-backdrop-${++instanceId}-`) : null
   const readPaint = createButtonPaintReader()
   const ink = createTabGlassInk(root)
   let frame = 0, visible = false, disposed = false, failed = false, until = 0
-  let lease: string | null = null, geometryKey = ''
+  let leases: Partial<Record<keyof typeof dropletOptics, string | null>> = {}, geometryKey = ''
+  let appliedFilter: string | null | undefined
   let renderer: ReturnType<typeof createButtonGlassRenderer> = null
   const fallback = () => {
     failed = true; canvas.hidden = true; root.dataset.glassRenderer = 'fallback'
@@ -47,10 +49,20 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     const layoutWidth = lens.offsetWidth, layoutHeight = lens.offsetHeight
     const mapKey = `${layoutWidth}x${layoutHeight}`
     if (bank && mapKey !== geometryKey) {
-      const next = bank.acquire(layoutWidth, layoutHeight, nearestLensRatio(layoutWidth, layoutHeight), 'control')
-      if (lease) bank.release(lease)
-      lease = next; geometryKey = mapKey
-      lens.style.setProperty('--tab-backdrop-filter', `url("#${next}")`)
+      Object.values(leases).forEach(id => id && bank.release(id))
+      leases = {
+        rest: bank.acquire(layoutWidth, layoutHeight, 'rest', dropletOptics.rest),
+        lifted: bank.acquire(layoutWidth, layoutHeight, 'lifted', dropletOptics.lifted),
+      }
+      geometryKey = mapKey; appliedFilter = undefined
+    }
+    const lifted = !reduced.matches && root.hasAttribute('data-lens-engaged')
+    const filter = leases[lifted ? 'lifted' : 'rest'] ?? leases.rest
+    // Write only on a real change: a style write re-triggers the observer below.
+    if (filter !== appliedFilter) {
+      appliedFilter = filter
+      if (filter) lens.style.setProperty('--tab-backdrop-filter', `url("#${filter}")`)
+      else lens.style.removeProperty('--tab-backdrop-filter')
     }
     const measured = readPaint(lens)
     if (!measured) { fallback(); return }
