@@ -12,6 +12,7 @@ import { AdminRegistrationsPanel } from '../components/admin/AdminRegistrationsP
 import { AdminShell } from '../components/admin/AdminShell'
 import { AdminMaintenancePanel, AdminPresencePanel } from '../components/admin/AdminSystemViews'
 import { AdminPlatformPanel } from '../components/admin/AdminPlatformPanel'
+import { AdminReportProgress } from '../components/admin/AdminReportProgress'
 import { AiListingReviewPanel } from '../components/admin/AiListingReviewPanel'
 import { adminSectionFromSlug, adminSectionInfo, adminSectionPath, type AdminSection } from '../components/admin/adminSections'
 import { useAdminWorkspace, type AdminWorkspace } from '../components/admin/useAdminWorkspace'
@@ -64,6 +65,7 @@ function AdminWorkspaceView({ section }: { section: AdminSection }) {
       {ws.pendingAction ? <p className="admin-saving" role="status">Đang lưu kết quả xử lý…</p> : null}
 
       {section === 'home' ? <AdminHome ws={ws} /> : null}
+      {section === 'home' || section === 'analytics' ? <AdminReportProgress /> : null}
       {section === 'analytics' ? <>
         {ws.analyticsError ? <div className="admin-load-error" role="alert"><strong>Chưa cập nhật được báo cáo sản phẩm</strong><p>{ws.analyticsError}</p>
           <button type="button" className="btn btn-secondary" disabled={ws.analyticsLoading} onClick={ws.retryAnalytics}>{ws.analyticsLoading ? 'Đang tải lại…' : 'Thử lại'}</button>

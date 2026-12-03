@@ -148,7 +148,7 @@ export function AdminHome({ ws }: { ws: AdminWorkspace }) {
           <Pulse label="Lượt xem tin" value={ws.analytics.kpis.listingViews} trend={ws.analytics.trend} metric="listingViews" />
           <Pulse label="Yêu cầu xem phòng" value={ws.analytics.kpis.viewingRequests} trend={ws.analytics.trend} metric="viewingRequests" />
         </div>
-        <p className="admin-panel__note">Số liệu từ hệ thống Homeji, có thể gồm tin mẫu và hoạt động kiểm thử. Ngày hôm nay vẫn đang tích lũy.</p>
+        <p className="admin-panel__note">Số liệu cập nhật từ hệ thống Homeji. Hoạt động hôm nay tiếp tục được ghi nhận theo giờ Việt Nam.</p>
       </>}
     </section>
   </div>

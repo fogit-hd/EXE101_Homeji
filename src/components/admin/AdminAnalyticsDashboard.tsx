@@ -99,7 +99,7 @@ export function AdminAnalyticsDashboard({ data, days, loading, onDaysChange }: P
         <div>
           
           <h2>Hoạt động & thị trường</h2>
-          <p>Dữ liệu từ hệ thống Homeji, không phải dự báo do AI tự sinh. Có thể bao gồm tin mẫu và hoạt động kiểm thử; cần đối soát trước quyết định kinh doanh.</p>
+          <p>Hoạt động trong kỳ đã chọn, cập nhật từ hệ thống Homeji. Xem bảng phía trên để đối chiếu mốc báo cáo và số tích lũy hiện tại.</p>
         </div>
         <div className="admin-analytics__range" role="group" aria-label="Khoảng thời gian phân tích">
           {[7, 30, 90].map((range) => (

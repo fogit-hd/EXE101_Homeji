@@ -1,0 +1,15 @@
+.admin-report-progress { margin: 20px 0; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-lg, 16px); background: var(--surface-elevated); color: var(--text-primary); }
+.admin-report-progress__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.admin-report-progress h2 { margin: 0 0 6px; color: var(--text-heading); font-size: var(--fs-lg); }
+.admin-report-progress p { margin: 6px 0; line-height: 1.6; }
+.admin-report-progress__heading p, .admin-report-progress small, .admin-report-progress__note { color: var(--text-secondary); font-size: var(--fs-sm); }
+.admin-report-progress__table { overflow-x: auto; }
+.admin-report-progress table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: var(--fs-sm); }
+.admin-report-progress th, .admin-report-progress td { padding: 13px 12px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+.admin-report-progress tr > :first-child { text-align: left; }
+.admin-report-progress thead th { background: var(--surface-muted); vertical-align: top; }
+.admin-report-progress tbody th { font-weight: 500; }
+.admin-report-progress__note { margin-top: 14px !important; }
+.admin-report-progress details { margin: 12px 0; font-size: var(--fs-sm); }
+.admin-report-progress summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 600px) { .admin-report-progress { padding: 16px; } .admin-report-progress__heading { flex-wrap: wrap; } }
