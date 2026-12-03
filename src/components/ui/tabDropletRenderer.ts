@@ -1,9 +1,7 @@
 /** WebGL2 water drop over the tab labels. Refraction samples a high-resolution label texture
  * with bilinear filtering (no stepped glyphs), along the radial landing profile traced in
- * tabDropletLens. The surface uses the same spherical cap: Schlick Fresnel at the steep rim,
+ * tabDropletLens. The surface uses the same puddle section: Schlick Fresnel at the steep rim,
  * a specular highlight, the caustic focused opposite the light, and a cast shadow. */
-import { dropSphereRadius } from './tabDropletLens'
-
 const vertex = `#version 300 es
 const vec2 P[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));
 void main(){gl_Position=vec4(P[gl_VertexID],0.,1.);}`
@@ -13,7 +11,7 @@ precision highp float;
 uniform sampler2D scene,profile;
 uniform vec2 resolution,sceneSize,canvasOrigin,canvasSize,light;
 uniform vec4 lensBox;
-uniform float sphere,dark;
+uniform float dark;
 out vec4 pixel;
 vec4 over(vec4 top,vec4 under){float a=top.a+under.a*(1.-top.a);return vec4(a>0.?(top.rgb*top.a+under.rgb*under.a*(1.-top.a))/a:vec3(0.),a);}
 vec3 sampleAt(vec2 p){return texture(scene,vec2(p.x/sceneSize.x,1.-p.y/sceneSize.y)).rgb;}
@@ -33,13 +31,14 @@ void main(){
   if(inside>0.){
     vec2 dir=r>1e-3?q/r:vec2(0.);
     float u=clamp(r/a,0.,1.);
-    vec3 land=texture(profile,vec2(u*(255./256.)+.5/256.,.5)).rgb*a;
+    vec4 traced=texture(profile,vec2(u*(255./256.)+.5/256.,.5));
+    vec3 land=traced.rgb*a;
     vec2 base=centrePoint+axisPoint;
     vec3 refracted=vec3(sampleAt(base+dir*land.r).r,sampleAt(base+dir*land.g).g,sampleAt(base+dir*land.b).b);
     vec4 surface=vec4(refracted,1.);
-    // Outward normal of the drop's sphere (radius sphere·a) above this point.
-    float s=sphere*a;
-    vec3 n=normalize(vec3(qUp,sqrt(max(s*s-r*r,0.))));
+    // Outward surface normal: flat over the crown, tilting radially across the meniscus edge.
+    float slope=clamp(traced.a,0.,1.);
+    vec3 n=normalize(vec3(vec2(dir.x,-dir.y)*slope,sqrt(max(1.-slope*slope,0.))));
     float fresnel=.02+.98*pow(1.-n.z,5.);
     vec3 environment=mix(vec3(.18,.2,.22),vec3(.86,.9,.92),dark);
     surface=over(vec4(environment,fresnel*.9),surface);
@@ -58,7 +57,6 @@ export type DropletFrame = {
   lens: { x: number; y: number; width: number; height: number }
   /** Margin drawn around the lens for its shadow, CSS pixels. */
   pad: number
-  contactAngle: number
   dark: boolean
   /** Direction toward the light, screen space with y up. */
   light: [number, number]
@@ -98,7 +96,7 @@ export function createTabDropletRenderer(onLost: () => void) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   }
   surface.addEventListener('webglcontextlost', contextLost)
-  const u = Object.fromEntries(['scene', 'profile', 'resolution', 'sceneSize', 'canvasOrigin', 'canvasSize', 'light', 'lensBox', 'sphere', 'dark']
+  const u = Object.fromEntries(['scene', 'profile', 'resolution', 'sceneSize', 'canvasOrigin', 'canvasSize', 'light', 'lensBox', 'dark']
     .map(name => [name, gl.getUniformLocation(program, name)]))
   return {
     /** Uploads the painted labels; false if the browser refuses the pixels (tainted canvas). */
@@ -128,14 +126,13 @@ export function createTabDropletRenderer(onLost: () => void) {
       const ratio = Math.min(Math.max((window.devicePixelRatio || 1) * 1.5, 2), 3, 2048 / cssWidth, 512 / cssHeight)
       const w = Math.max(1, Math.ceil(cssWidth * ratio)), h = Math.max(1, Math.ceil(cssHeight * ratio))
       if (surface.width !== w || surface.height !== h) { surface.width = w; surface.height = h }
-      const angle = frame.contactAngle * Math.PI / 180, sphere = dropSphereRadius(1, angle)
       gl.useProgram(program); gl.bindVertexArray(vao); gl.viewport(0, 0, w, h)
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneTexture); gl.uniform1i(u.scene, 0)
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, profileTexture); gl.uniform1i(u.profile, 1)
       gl.uniform2f(u.resolution, w, h); gl.uniform2f(u.sceneSize, ...sceneSize)
       gl.uniform2f(u.canvasOrigin, lens.x - pad, lens.y - pad); gl.uniform2f(u.canvasSize, cssWidth, cssHeight)
       gl.uniform4f(u.lensBox, lens.x, lens.y, lens.width, lens.height)
-      gl.uniform2f(u.light, ...frame.light); gl.uniform1f(u.sphere, sphere)
+      gl.uniform2f(u.light, ...frame.light)
       gl.uniform1f(u.dark, frame.dark ? 1 : 0)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       if (gl.getError() !== gl.NO_ERROR) return false

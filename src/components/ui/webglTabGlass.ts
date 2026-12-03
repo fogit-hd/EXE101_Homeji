@@ -3,12 +3,14 @@ import { createTabDropletRenderer } from './tabDropletRenderer'
 import { createTabDropletScene } from './tabDropletScene'
 
 const SHADOW_PAD = 12
-// Water beads on a hydrophobic surface at 100–150°. Past 90° the drop overhangs its contact
-// line: rays through that bulge refract twice (or reflect internally), which bends, stretches
-// and darkens the labels at the rim, as a real bead does. Pressing makes it bulge further.
+// A drop the size of a tab is far wider than water's capillary length, so gravity flattens
+// it: the crown is flat and leaves labels in proportion, and only the meniscus edge bends.
+// Water beads on a hydrophobic surface at 100–150°; past 90° the edge overhangs its contact
+// line, so rays there refract twice (or reflect internally), which bends, stretches and
+// darkens the labels at the rim. Pressing makes the drop bulge further.
 const dropletShapes = {
-  rest: { contactAngle: 105 },
-  lifted: { contactAngle: 125 },
+  rest: { contactAngle: 105, edge: .5 },
+  lifted: { contactAngle: 125, edge: .62 },
 } as const
 const profiles = Object.fromEntries(Object.entries(dropletShapes).map(([name, shape]) => [name, dropProfile(shape)])) as Record<keyof typeof dropletShapes, Float32Array>
 
@@ -70,7 +72,7 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     const lightX = parseFloat(lens.style.getPropertyValue('--lens-light-x'))
     const drawn = renderer.draw(canvas, {
       lens: { x, y, width: face.width, height: face.height }, pad: SHADOW_PAD,
-      contactAngle: dropletShapes[shape].contactAngle, dark,
+      dark,
       light: [Number.isFinite(lightX) ? lightX / 50 - 1 : -.48, .8],
     })
     if (!drawn) { fallback(); return }
