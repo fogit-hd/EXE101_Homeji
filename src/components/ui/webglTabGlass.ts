@@ -7,9 +7,11 @@ const SHELL_PAD = 12
 /** A water drop resting on the labels. Everything optical follows from its contact angle and
  * water's refractive index; pressing or dragging makes the drop bulge (higher angle), so it
  * magnifies more, the way a drop pushed together does. */
+// Capped at 90° (a hemisphere): beyond it the drop overhangs its contact line and its outline
+// would grow past the capsule this model draws. Centre magnification ≈ 1.23× at rest, 1.33× pressed.
 const dropletOptics = {
-  rest: { contactAngle: 55 },
-  lifted: { contactAngle: 78 },
+  rest: { contactAngle: 75 },
+  lifted: { contactAngle: 90 },
 } as const
 
 /** The compositor refracts backdrop and ink underneath the droplet; WebGL shades its curved shell. */
