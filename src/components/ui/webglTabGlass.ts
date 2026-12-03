@@ -53,7 +53,7 @@ export function attachWebglTabGlass(root: HTMLElement, lens: HTMLElement) {
     renderer ??= createButtonGlassRenderer(fallback)
     const pressed = reduced.matches ? 0 : root.hasAttribute('data-lens-engaged') ? .6 : 0
     const lightX = parseFloat(lens.style.getPropertyValue('--lens-light-x'))
-    const paint = { ...measured.paint, radius: Math.min(width, height) / 2 }
+    const paint = { ...measured.paint, radius: Math.min(width, height) / 2, relief: 1.75 }
     if (!renderer?.draw(canvas, width, height, paint, pressed, [Number.isFinite(lightX) ? lightX / 50 - 1 : -.48, .8])) { fallback(); return }
     canvas.style.left = `${face.left - rail.left + root.scrollLeft - root.clientLeft - 12}px`
     canvas.style.top = `${face.top - rail.top + root.scrollTop - root.clientTop - 12}px`

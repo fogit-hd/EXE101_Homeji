@@ -227,11 +227,10 @@ html[data-theme='dark'] #root .liquid-tabs__lens::before {
 #root .liquid-tabs > button[role='tab'][aria-selected='true'] { touch-action: none; }
 #root .liquid-tabs[data-tabs-overflow] > button[role='tab'][aria-selected='false'] { touch-action: pan-x pan-y; }
 
-/* N6: one segmented control. A quiet tinted track the height of its tabs, and a raised
-   surface pill for the selected tab; no gradients or specular rims. The lens geometry is
-   still measured from the tabs, so only paint and spacing change here. */
+/* A clear rail transmits the scene to the refracting face. The solid selected
+   surface below is only the fallback while the GPU renderer is unavailable. */
 #root .liquid-tabs {
-  --tabs-track-fill: color-mix(in srgb, var(--text-heading) 6%, var(--surface));
+  --tabs-track-fill: color-mix(in srgb, var(--text-heading) 3%, transparent);
   min-height: 0;
   padding: 3px;
   margin-block: 4px 16px;
@@ -268,4 +267,7 @@ html[data-theme='dark'] #root .liquid-tabs > .liquid-tabs__lens {
 }
 #root .liquid-tabs[data-glass-webgl] > .liquid-tabs__webgl {
   inset: auto; z-index: 1; border-radius: 0; max-width: none; max-height: none;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  #root .liquid-tabs { --tabs-track-fill: var(--surface-elevated); }
 }
