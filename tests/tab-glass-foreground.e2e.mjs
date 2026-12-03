@@ -72,12 +72,19 @@ try {
   // Re-register the same geometry after the deliberate filter ablation.
   await page.reload(); await page.waitForFunction(() => document.querySelector('[data-glass-renderer="webgl-refraction"]'))
   await page.waitForTimeout(100)
-  // Like Apple's resting tab pill, the resting droplet reads cleanly: one field for all channels.
-  const restFields = await rail.evaluate(element => {
+  // Dispersion is a continuous spectrum (several wavelength samples), not three RGB copies.
+  const dispersed = await rail.screenshot()
+  const waves = await rail.evaluate(element => {
     const active = element.querySelector('.liquid-tabs__lens').style.getPropertyValue('--tab-backdrop-filter').match(/#([^"]+)/)?.[1]
-    return [...element.querySelector(`filter[id="${active}"]`).querySelectorAll('feImage')].map(image => image.getAttribute('href'))
+    const filter = element.querySelector(`filter[id="${active}"]`)
+    const images = [...filter.querySelectorAll('feImage')], warps = [...filter.querySelectorAll('feDisplacementMap')]
+    const middle = Math.floor(images.length / 2)
+    images.forEach(image => image.setAttribute('href', images[middle].getAttribute('href')))
+    warps.forEach(warp => warp.setAttribute('scale', warps[middle].getAttribute('scale')))
+    return images.length
   })
-  assert.equal(new Set(restFields).size, 1, 'The resting droplet must not split colour channels')
+  assert.ok(waves >= 5, 'Dispersion must blend enough wavelengths to read as one soft fringe: ' + waves)
+  assert.notDeepEqual(dispersed, await rail.screenshot(), 'Dispersion must change actual background pixels, independently of reflection')
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ metrics, actualBackgroundRefraction: true, achromaticAtRest: true, errors }, null, 2))
+  console.log(JSON.stringify({ metrics, actualBackgroundRefraction: true, spectralWaves: waves, errors }, null, 2))
 } finally { await browser.close() }

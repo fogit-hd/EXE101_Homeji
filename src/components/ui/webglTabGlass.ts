@@ -4,11 +4,11 @@ import { createTabGlassInk } from './tabGlassInk'
 
 let instanceId = 0
 const SHELL_PAD = 12
-/** After Apple's Liquid Glass references: at rest the selected pill reads cleanly with
- * almost no fringe; lifted, it magnifies what it crosses and fringes softly at the edge. */
+/** A water droplet on the labels: magnified crown, rim bent inward, and a continuous spectral
+ * fringe at the edge. Pressing or dragging lifts it into a stronger lens. */
 const dropletOptics = {
-  rest: { zoom: 1.06, rim: .2, dispersion: 0 },
-  lifted: { zoom: 1.24, rim: .28, dispersion: .18 },
+  rest: { zoom: 1.08, rim: .22, dispersion: .6 },
+  lifted: { zoom: 1.24, rim: .28, dispersion: .6 },
 } as const
 
 /** The compositor refracts backdrop and ink underneath the droplet; WebGL shades its curved shell. */

@@ -5,31 +5,31 @@ export type DropletOptics = {
   zoom: number
   /** Inward bend at the bevel, as a fraction of the cap radius. */
   rim: number
-  /** Channel spread: red bends more than green, blue less. Mostly a small shift toward the
-   * bevel; the crown's magnification only carries a fraction of it. */
+  /** Spread of the bend across wavelengths: red bends more, violet less. Full strength at
+   * the bevel; the crown's magnification carries only a quarter of it. */
   dispersion: number
 }
 
 type Field = { href: string; scale: number }
 
-const CROWN_DISPERSION = .15
-const FRINGE = .12
+const CROWN_DISPERSION = .25
+/** Wavelength samples. Three (R, G, B) show as three separate copies of each glyph at the
+ * rim; seven blended samples read as one continuous, soft spectral smear. */
+const SPECTRUM = 7
 
-/** Displacement field of a capsule-shaped convex lens for one colour channel, encoded for
- * feDisplacementMap. Every sample is pulled toward the centre: the crown magnifies and the
- * bevel compresses what lies beneath, so the lens never samples outside its own footprint. */
-export function dropletField(width: number, height: number, optics: DropletOptics, channel: -1 | 0 | 1, density = 2): Field | null {
+/** Displacement field of a capsule-shaped convex lens at one wavelength (`wave` from -1 =
+ * violet to 1 = red), encoded for feDisplacementMap. Every sample is pulled toward the
+ * centre: the crown magnifies and the bevel compresses what lies beneath, so the lens never
+ * samples outside its own footprint. */
+export function dropletField(width: number, height: number, optics: DropletOptics, wave: number, density = 2): Field | null {
   const w = Math.max(1, Math.round(width * density)), h = Math.max(1, Math.round(height * density))
   const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   const radius = height / 2, half = Math.max(0, width / 2 - radius)
-  const spread = channel * optics.dispersion
+  const spread = wave * optics.dispersion
   const shrink = (1 - 1 / optics.zoom) * (1 + spread * CROWN_DISPERSION)
-  const rim = radius * optics.rim
-  // The channel split near the edge is a small fixed shift, not a multiple of the bend:
-  // the rim compresses ~3:1, so scaling the split with it tore glyphs into colour strips.
-  const fringe = radius * FRINGE * spread
+  const rim = radius * optics.rim * (1 + spread)
   const offsets = new Float32Array(w * h * 2)
   let peak = 0
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -37,10 +37,9 @@ export function dropletField(width: number, height: number, optics: DropletOptic
     const qx = px - Math.max(-half, Math.min(half, px)), length = Math.hypot(qx, py)
     const d = length / radius
     if (d >= 1) continue
-    // As in Apple's clear-glass reference, compression grows gradually over the outer
-    // third and is steepest only at the very edge: one continuous curve, no stepped band.
+    // Compression grows gradually over the outer third: one continuous curve, no stepped band.
     const t = Math.max(0, Math.min(1, (d - .65) / .35))
-    const bend = rim * t * t * t + fringe * t * t
+    const bend = rim * t * t * t
     const nx = length > 1e-3 ? qx / length : 0, ny = length > 1e-3 ? py / length : 0
     const ox = -px * shrink - nx * bend, oy = -py * shrink - ny * bend
     const k = (j * w + i) * 2
@@ -58,13 +57,17 @@ export function dropletField(width: number, height: number, optics: DropletOptic
   return { href: canvas.toDataURL('image/png'), scale }
 }
 
-const channels = [
-  ['red', 1, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'],
-  ['green', 0, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0'],
-  ['blue', -1, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0'],
-] as const
+/** Each wavelength feeds R, G and B through overlapping triangular responses, normalised so
+ * every output channel sums to exactly 1 (no tint). */
+export function spectralWeights(samples: number) {
+  const waves = Array.from({ length: samples }, (_, i) => samples === 1 ? 0 : 1 - 2 * i / (samples - 1))
+  const response = (wave: number, centre: number) => Math.max(0, 1 - Math.abs(wave - centre))
+  const raw = waves.map(wave => [response(wave, 1), response(wave, 0), response(wave, -1)])
+  const totals = [0, 1, 2].map(c => raw.reduce((sum, row) => sum + row[c], 0))
+  return waves.map((wave, i) => ({ wave, rgb: raw[i].map((value, c) => value / totals[c]) }))
+}
 
-/** SVG filters keyed by lens size and optics name; the backdrop is sampled once per channel. */
+/** SVG filters keyed by lens size and optics name; the backdrop is sampled once per wavelength. */
 export function createDropletLensFilters(defs: SVGDefsElement, prefix: string) {
   const filters = new Map<string, SVGFilterElement>()
   const set = (node: Element, attributes: Record<string, string | number>) =>
@@ -74,23 +77,28 @@ export function createDropletLensFilters(defs: SVGDefsElement, prefix: string) {
     if (filters.has(id)) return id
     const filter = document.createElementNS(svg, 'filter')
     set(filter, { id, x: 0, y: 0, width: 1, height: 1, filterUnits: 'objectBoundingBox', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })
-    for (const [channel, sign, matrix] of channels) {
-      const field = dropletField(width, height, optics, sign)
+    const samples = spectralWeights(optics.dispersion > 0 ? SPECTRUM : 1)
+    const results: string[] = []
+    for (const [index, { wave, rgb: [r, g, b] }] of samples.entries()) {
+      const field = dropletField(width, height, optics, wave)
       if (!field) return null
       const map = document.createElementNS(svg, 'feImage')
-      set(map, { href: field.href, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: `field-${channel}` })
+      set(map, { href: field.href, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: `field-${index}` })
       const warp = document.createElementNS(svg, 'feDisplacementMap')
-      set(warp, { in: 'SourceGraphic', in2: `field-${channel}`, scale: field.scale, xChannelSelector: 'R', yChannelSelector: 'G', result: `warp-${channel}` })
-      const mask = document.createElementNS(svg, 'feColorMatrix')
-      set(mask, { in: `warp-${channel}`, type: 'matrix', values: matrix, result: channel })
-      filter.append(map, warp, mask)
+      set(warp, { in: 'SourceGraphic', in2: `field-${index}`, scale: field.scale, xChannelSelector: 'R', yChannelSelector: 'G', result: `warp-${index}` })
+      const tone = document.createElementNS(svg, 'feColorMatrix')
+      set(tone, { in: `warp-${index}`, type: 'matrix', values: `${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0`, result: `wave-${index}` })
+      filter.append(map, warp, tone)
+      results.push(`wave-${index}`)
     }
-    // Channels are disjoint, so a plain sum recombines them.
-    for (const [first, second, result] of [['red', 'green', 'red-green'], ['red-green', 'blue', 'dispersed']]) {
+    // The arithmetic sum runs on premultiplied colour, so weighted colours add up to the full
+    // colour while alpha saturates at the (opaque) backdrop's own value.
+    results.reduce((first, second, index) => {
       const sum = document.createElementNS(svg, 'feComposite')
-      set(sum, { in: first, in2: second, operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result })
+      set(sum, { in: first, in2: second, operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: `sum-${index}` })
       filter.append(sum)
-    }
+      return `sum-${index}`
+    })
     defs.append(filter); filters.set(id, filter)
     return id
   }
